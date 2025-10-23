@@ -152,7 +152,7 @@ public class SemanticAnalyzer : ISemanticAnalyzer
                 EnumDeclarationSyntax => semanticModel.GetDeclaredSymbol(node),
                 MethodDeclarationSyntax => semanticModel.GetDeclaredSymbol(node),
                 PropertyDeclarationSyntax => semanticModel.GetDeclaredSymbol(node),
-                FieldDeclarationSyntax => GetFieldSymbol(node, semanticModel),
+                FieldDeclarationSyntax => GetFieldSymbol(node as FieldDeclarationSyntax, semanticModel).FirstOrDefault(),
                 EventDeclarationSyntax => semanticModel.GetDeclaredSymbol(node),
                 DelegateDeclarationSyntax => semanticModel.GetDeclaredSymbol(node),
                 ConstructorDeclarationSyntax => semanticModel.GetDeclaredSymbol(node),
@@ -206,7 +206,7 @@ public class SemanticAnalyzer : ISemanticAnalyzer
         return symbol.Kind switch
         {
             SymbolKind.NamedType => GetNamedTypeKind(symbol),
-            SymbolKind.Method => symbol.IsConstructor() ? Core.Models.Enums.SymbolKind.Constructor : Core.Models.Enums.SymbolKind.Method,
+            SymbolKind.Method => IsConstructor(symbol) ? Core.Models.Enums.SymbolKind.Constructor : Core.Models.Enums.SymbolKind.Method,
             SymbolKind.Property => Core.Models.Enums.SymbolKind.Property,
             SymbolKind.Field => Core.Models.Enums.SymbolKind.Field,
             SymbolKind.Event => Core.Models.Enums.SymbolKind.Event,
@@ -274,6 +274,16 @@ public class SemanticAnalyzer : ISemanticAnalyzer
         }
 
         return Core.Models.Enums.SymbolKind.Class;
+    }
+
+    /// <summary>
+    /// Determines if a symbol is a constructor.
+    /// </summary>
+    /// <param name="symbol">The symbol to check.</param>
+    /// <returns>True if the symbol is a constructor.</returns>
+    private static bool IsConstructor(ISymbol symbol)
+    {
+        return symbol is IMethodSymbol method && method.MethodKind == MethodKind.Constructor;
     }
 
     /// <summary>
