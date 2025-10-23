@@ -17,13 +17,13 @@ namespace UnusedCodeAnalyzer.CLI.DependencyInjection;
 /// Simple test class to validate the DI configuration without requiring the full project to compile.
 /// This can be used in unit tests or manual testing.
 /// </summary>
-public static class DIConfigurationTest
+public class DIConfigurationTest
 {
     /// <summary>
     /// Validates that the DI configuration can be built successfully.
     /// </summary>
     /// <returns>True if configuration is valid, otherwise throws exception.</returns>
-    public static bool ValidateDIConfiguration()
+    public bool ValidateDIConfiguration()
     {
         try
         {

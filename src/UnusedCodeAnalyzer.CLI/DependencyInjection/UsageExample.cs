@@ -17,13 +17,13 @@ namespace UnusedCodeAnalyzer.CLI.DependencyInjection;
 /// <summary>
 /// Example demonstrating how to use the DI configuration in different scenarios.
 /// </summary>
-public static class UsageExample
+public class UsageExample
 {
     /// <summary>
     /// Example of configuring DI with default appsettings.json.
     /// This is the typical usage in the CLI application.
     /// </summary>
-    public static IHost ConfigureWithAppSettings(string[] args)
+    public IHost ConfigureWithAppSettings(string[] args)
     {
         return Host.CreateDefaultBuilder(args)
             .ConfigureServices((context, services) =>
@@ -37,7 +37,7 @@ public static class UsageExample
     /// <summary>
     /// Example of configuring DI with in-memory configuration for testing.
     /// </summary>
-    public static ServiceProvider ConfigureForTesting()
+    public ServiceProvider ConfigureForTesting()
     {
         var configurationData = new Dictionary<string, string?>
         {
@@ -61,7 +61,7 @@ public static class UsageExample
     /// <summary>
     /// Example of configuring DI with custom configuration file.
     /// </summary>
-    public static IHost ConfigureWithCustomFile(string configPath)
+    public IHost ConfigureWithCustomFile(string configPath)
     {
         return Host.CreateDefaultBuilder()
             .ConfigureAppConfiguration(config =>
@@ -79,7 +79,7 @@ public static class UsageExample
     /// Example of configuring core services separately from options.
     /// This is useful when you want to control the configuration binding separately.
     /// </summary>
-    public static ServiceProvider ConfigureCoreServicesOnly()
+    public ServiceProvider ConfigureCoreServicesOnly()
     {
         var configurationData = new Dictionary<string, string?>();
         var configuration = new ConfigurationBuilder()
@@ -101,7 +101,7 @@ public static class UsageExample
     /// <summary>
     /// Example of resolving and using services in a typical analysis workflow.
     /// </summary>
-    public static async Task ExampleAnalysisWorkflow(ServiceProvider serviceProvider)
+    public async Task ExampleAnalysisWorkflow(ServiceProvider serviceProvider)
     {
         // Resolve required services
         var logger = serviceProvider.GetRequiredService<ILogger<UsageExample>>();
@@ -129,6 +129,7 @@ public static class UsageExample
             // Generate report
             var reportResult = await reportGenerator.GenerateReportAsync(
                 analysis,
+                configuration.Output,
                 OutputFormat.Console);
 
             // Write results to console
@@ -151,7 +152,7 @@ public static class UsageExample
     /// <summary>
     /// Example of using scoped services for multiple analysis operations.
     /// </summary>
-    public static async Task ExampleScopedOperations(ServiceProvider serviceProvider)
+    public async Task ExampleScopedOperations(ServiceProvider serviceProvider)
     {
         await using var scope = serviceProvider.CreateAsyncScope();
 

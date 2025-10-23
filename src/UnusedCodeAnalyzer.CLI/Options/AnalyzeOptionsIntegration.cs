@@ -1,7 +1,9 @@
 using System.CommandLine;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using UnusedCodeAnalyzer.CLI.Adapters;
 using UnusedCodeAnalyzer.CLI.Commands;
+using UnusedCodeAnalyzer.CLI.Extensions;
 using UnusedCodeAnalyzer.Core.Interfaces;
 using UnusedCodeAnalyzer.Core.Models.Analysis;
 using UnusedCodeAnalyzer.Core.Models.Configuration;
@@ -11,14 +13,14 @@ namespace UnusedCodeAnalyzer.CLI.Options;
 /// <summary>
 /// Shows how to integrate AnalyzeOptions with the existing AnalyzeCommand.
 /// </summary>
-public static class AnalyzeOptionsIntegration
+public class AnalyzeOptionsIntegration
 {
     /// <summary>
     /// Creates an improved AnalyzeCommand using AnalyzeOptions.
     /// </summary>
     /// <param name="serviceProvider">The service provider.</param>
     /// <returns>An improved AnalyzeCommand instance.</returns>
-    public static Command CreateImprovedAnalyzeCommand(IServiceProvider serviceProvider)
+    public Command CreateImprovedAnalyzeCommand(IServiceProvider serviceProvider)
     {
         var command = AnalyzeOptions.CreateAnalyzeCommand();
 
@@ -136,8 +138,8 @@ public static class AnalyzeOptionsIntegration
         // Create and configure console reporter
         var consoleReporter = serviceProvider.GetRequiredService<IConsoleReporter>();
         consoleReporter.Verbosity = GetConsoleVerbosity(options.Verbose, options.Quiet);
-        consoleReporter.OutputWriter = console.Out;
-        consoleReporter.ErrorWriter = console.Error;
+        consoleReporter.OutputWriter = new StandardStreamWriterToTextWriterAdapter(console.Out);
+        consoleReporter.ErrorWriter = new StandardStreamWriterToTextWriterAdapter(console.Error);
 
         try
         {
@@ -196,6 +198,7 @@ public static class AnalyzeOptionsIntegration
                 {
                     await consoleReporter.ReportErrorAsync(
                         $"Analysis failed: Found {totalUnused} unused items, which exceeds the threshold of {options.FailThreshold}",
+                        null, // No exception, just a failure condition
                         cancellationToken);
                     return 1;
                 }
@@ -361,13 +364,13 @@ public static class AnalyzeOptionsIntegration
                 $"Performance metrics: Analysis completed in {analysis.AnalysisDuration:mm\\:ss}",
                 cancellationToken);
 
-            if (analysis.PerformanceMetrics != null)
+            if (analysis.Statistics.Performance != null)
             {
                 await consoleReporter.ReportInfoAsync(
-                    $"Memory usage: {analysis.PerformanceMetrics.PeakMemoryUsageMb} MB peak",
+                    $"Memory usage: {analysis.Statistics.Performance.PeakMemoryUsage / 1024.0 / 1024.0:F1} MB peak",
                     cancellationToken);
                 await consoleReporter.ReportInfoAsync(
-                    $"Cache hit rate: {analysis.PerformanceMetrics.CacheHitRate:P1}",
+                    $"Cache hit rate: {analysis.Statistics.Performance.CacheHitRatio:P1}",
                     cancellationToken);
             }
         }

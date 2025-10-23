@@ -5,6 +5,7 @@ using UnusedCodeAnalyzer.Core.Interfaces;
 using UnusedCodeAnalyzer.Core.Models.Configuration;
 using UnusedCodeAnalyzer.Core.Services.Analysis;
 using UnusedCodeAnalyzer.Core.Services.Caching;
+using UnusedCodeAnalyzer.Core.Services.Configuration;
 using UnusedCodeAnalyzer.CLI.Services;
 
 namespace UnusedCodeAnalyzer.CLI.DependencyInjection;
