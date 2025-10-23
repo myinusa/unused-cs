@@ -15,9 +15,9 @@ namespace UnusedCodeAnalyzer.Core.Services.Analysis;
 public class DynamicAccessDetector : IDynamicAccessDetector
 {
     private readonly ILogger<DynamicAccessDetector> _logger;
-    private readonly Regex[] _reflectionPatterns;
-    private readonly Regex[] _dependencyInjectionPatterns;
-    private readonly Regex[] _serializationPatterns;
+    private Regex[] _reflectionPatterns;
+    private Regex[] _dependencyInjectionPatterns;
+    private Regex[] _serializationPatterns;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="DynamicAccessDetector"/> class.
@@ -289,7 +289,7 @@ public class DynamicAccessDetector : IDynamicAccessDetector
         {
             if (location.IsInSource)
             {
-                var syntaxTree = await compilation.GetSyntaxTreeAsync(location.SourceTree, cancellationToken);
+                var syntaxTree = compilation.SyntaxTrees.FirstOrDefault(t => t.FilePath == location.SourceTree?.FilePath);
                 if (syntaxTree != null)
                 {
                     var root = await syntaxTree.GetRootAsync(cancellationToken);
@@ -432,7 +432,7 @@ public class DynamicAccessDetector : IDynamicAccessDetector
     private bool CheckSerializableAttribute(string sourceCode, SyntaxNode syntax)
     {
         return sourceCode.Contains("[Serializable]") ||
-               syntax.HasAnnotation("Serializable");
+               syntax.HasTrailingTrivia || syntax.GetLeadingTrivia().Any(t => t.ToString().Contains("[Serializable]"));
     }
 
     private bool CheckDataContractAttribute(string sourceCode, SyntaxNode syntax)
