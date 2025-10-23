@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.Extensions.Logging;
 using System.Collections.Concurrent;
 using UnusedCodeAnalyzer.Core.Interfaces;
+using UnusedCodeAnalyzer.Core.Models.Analysis;
 using UnusedCodeAnalyzer.Common.Logging;
 
 namespace UnusedCodeAnalyzer.Core.Services.Caching;
@@ -438,7 +439,7 @@ public class CachedReferenceData : CachedDataBase
     /// <summary>
     /// Gets or sets the collection of reference locations.
     /// </summary>
-    public List<Core.Interfaces.SymbolReference>? References { get; set; }
+    public List<ReferenceLocation>? References { get; set; }
 
     /// <summary>
     /// Gets or sets whether the symbol has any references.
