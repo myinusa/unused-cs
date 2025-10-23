@@ -1,0 +1,6 @@
+<Project>
+  <PropertyGroup>
+    <NuGetAuditMode>direct</NuGetAuditMode>
+    <NuGetAudit>false</NuGetAudit>
+  </PropertyGroup>
+</Project>
