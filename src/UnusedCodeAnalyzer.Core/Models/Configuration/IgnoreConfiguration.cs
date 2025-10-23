@@ -1,3 +1,5 @@
+using UnusedCodeAnalyzer.Core.Models.Enums;
+
 namespace UnusedCodeAnalyzer.Core.Models.Configuration;
 
 /// <summary>

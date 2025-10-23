@@ -71,6 +71,21 @@ public class PerformanceConfiguration
     public bool EnableProfiling { get; set; } = false;
 
     /// <summary>
+    /// Gets or sets whether to enable parallel processing.
+    /// </summary>
+    public bool EnableParallelProcessing { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets the maximum memory usage in MB.
+    /// </summary>
+    public int MaxMemoryUsageMB { get; set; } = 2048; // 2GB
+
+    /// <summary>
+    /// Gets or sets whether to enable incremental analysis.
+    /// </summary>
+    public bool EnableIncrementalAnalysis { get; set; } = false;
+
+    /// <summary>
     /// Validates the performance configuration according to data model rules.
     /// </summary>
     /// <returns>A list of validation errors, empty if valid.</returns>

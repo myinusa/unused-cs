@@ -96,6 +96,11 @@ public class AnalysisOptions
     public Models.Enums.Accessibility MinimumAccessibility { get; set; } = Models.Enums.Accessibility.Private;
 
     /// <summary>
+    /// Gets or sets whether to include implicit usages in analysis.
+    /// </summary>
+    public bool IncludeImplicitUsages { get; set; } = false;
+
+    /// <summary>
     /// Validates the analysis options according to data model rules.
     /// </summary>
     /// <returns>A list of validation errors, empty if valid.</returns>

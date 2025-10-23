@@ -16,6 +16,11 @@ public interface IPattern
     Models.Enums.PatternType Type { get; set; }
 
     /// <summary>
+    /// Gets or sets whether this pattern should include or exclude matching items.
+    /// </summary>
+    bool Include { get; set; }
+
+    /// <summary>
     /// Validates the pattern.
     /// </summary>
     /// <returns>A list of validation errors, empty if valid.</returns>
