@@ -1,50 +1,47 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+# Unused Code & File Reporter Constitution
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. Report-Only Safety (NON-NEGOTIABLE)
+The tool must never modify source code by default. Its purpose is **analysis and reporting only**, not automated cleanup. Any future destructive behavior must be strictly opt-in and isolated.
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+### II. Whole-Solution Analysis
+The tool must analyze the **entire .NET solution** including **all subprojects**. Cross-project references must be resolved to accurately determine true unused code and files.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+### III. Accuracy with Transparency
+Results must be **explainable and traceable**. Each unused item must include contextual metadata (project, file path, symbol name) to give developers full confidence in evaluating results.
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+### IV. Developer Control & Trust
+Developers must stay in control of decisions—**no surprises**. The tool assists clean-up but never enforces opinions. False positives must be minimized and results must encourage safe manual review.
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+### V. Practical Extensibility
+Design must allow incremental growth (e.g., idle code detection, resource scanning, IDE plugins, CI support) without rewrites. Modularity and layered design are essential.
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+## Additional Constraints
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+- **Cross-platform**: Must run consistently on Windows, macOS, and Linux.
+- **.NET SDK Compatibility**: Must support SDK-style .csproj projects on .NET 6+.
+- **Performance Baseline**: Must scale to **1k+ source files** and **multiple projects** with reasonable runtime (<30s target).
+- **Ignore System**: Must support configurable ignore rules via `.unusedignore` file patterns.
+- **False Positive Mitigation**: Tool must support exclusion of DI/reflection use cases via configurable rules.
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+## Engineering Workflow
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+- **Quality First**: Each component must be unit-testable and clearly scoped.
+- **Traceable Architecture**: Key design decisions must be documented.
+- **Documentation Required**: Features must include usage examples before merge.
+- **CLI-first Development**: The command-line interface is the primary user entry point.
+- **Incremental Delivery**: Features must be delivered in independent vertical slices.
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+- This constitution defines **non-negotiable project values**.
+- All contributors must align implementation and design to this document.
+- Any feature or change proposal must include a **Constitution Compliance Check**.
+- Amendments require:
+  1. Rationale
+  2. Impact analysis
+  3. Version bump
+  4. Maintainer approval
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+**Version**: 1.0.0 | **Ratified**: 2025-02-14 | **Last Amended**: 2025-02-14
