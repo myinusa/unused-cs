@@ -24,6 +24,8 @@ public class ProgressReporter : IProgressReporter, IDisposable
     private readonly object _lock = new();
     private readonly Dictionary<string, Stopwatch> _stepTimers = new();
     private readonly SemaphoreSlim _progressSemaphore = new(1, 1);
+    private readonly Dictionary<string, int> _stepCounts = new();
+    private readonly Dictionary<string, int> _stepIndexes = new();
 
     private CancellationTokenSource? _spinnerCts;
     private Task? _spinnerTask;
@@ -71,6 +73,13 @@ public class ProgressReporter : IProgressReporter, IDisposable
         await _progressSemaphore.WaitAsync(cancellationToken);
         try
         {
+            // Update step and item counters
+            _stepCounts.TryGetValue(currentStep, out var stepNumber);
+            _stepCounts[currentStep] = stepNumber + 1;
+
+            _stepIndexes.TryGetValue(currentStep, out var stepIndex);
+            _stepIndexes[currentStep] = stepIndex + 1;
+
             // Update timing information
             UpdateStepTiming(currentStep);
 
@@ -78,8 +87,10 @@ public class ProgressReporter : IProgressReporter, IDisposable
             _currentContext = new ProgressContext
             {
                 CurrentStep = currentStep,
+                CurrentStepNumber = stepNumber,
                 TotalSteps = totalSteps,
                 CurrentItem = currentItem,
+                CurrentItemIndex = stepIndex,
                 TotalItems = totalItems,
                 AdditionalInfo = additionalInfo,
                 Timestamp = DateTime.UtcNow,
@@ -282,17 +293,17 @@ public class ProgressReporter : IProgressReporter, IDisposable
         var message = new StringBuilder();
 
         // Main progress bar
-        var stepProgress = context.TotalSteps > 0 ? (double)context.CurrentStep / context.TotalSteps * 100 : 0;
-        var itemProgress = context.TotalItems > 0 ? (double)context.TotalItems / context.TotalItems * 100 : 0;
+        var stepProgress = context.TotalSteps > 0 ? (double)context.CurrentStepNumber / context.TotalSteps * 100 : 0;
+        var itemProgress = context.TotalItems > 0 ? (double)context.CurrentItemIndex / context.TotalItems * 100 : 0;
 
-        message.AppendLine($"[{GenerateProgressBar((int)stepProgress)}] Step {context.CurrentStep}/{context.TotalSteps} ({stepProgress:F0}%)");
+        message.AppendLine($"[{GenerateProgressBar((int)stepProgress)}] Step {context.CurrentStepNumber}/{context.TotalSteps}: {context.CurrentStep} ({stepProgress:F0}%)");
         message.AppendLine($"[{GenerateProgressBar((int)itemProgress)}] {context.CurrentItem} ({context.TotalItems} total) ({itemProgress:F0}%)");
 
         // Time estimates
-        if (ShowTimeEstimates && context.ElapsedTime != TimeSpan.Zero && context.CurrentStep > 0)
+        if (ShowTimeEstimates && context.ElapsedTime != TimeSpan.Zero && context.CurrentStepNumber > 0)
         {
-            var avgTimePerStep = context.ElapsedTime.TotalMilliseconds / context.CurrentStep;
-            var remainingSteps = context.TotalSteps - context.CurrentStep;
+            var avgTimePerStep = context.ElapsedTime.TotalMilliseconds / context.CurrentStepNumber;
+            var remainingSteps = context.TotalSteps - context.CurrentStepNumber;
             var estimatedTimeRemaining = TimeSpan.FromMilliseconds(avgTimePerStep * remainingSteps);
 
             message.AppendLine($"Elapsed: {context.ElapsedTime.ToString(@"hh\:mm\:ss")} | ETA: {estimatedTimeRemaining.ToString(@"hh\:mm\:ss")}");
@@ -337,7 +348,7 @@ public class ProgressReporter : IProgressReporter, IDisposable
             _spinnerTask?.ContinueWith(_ => { }).Wait(TimeSpan.FromSeconds(1));
             _spinnerCts?.Dispose();
             _progressSemaphore?.Dispose();
-            _consoleReporter?.Dispose();
+            // IConsoleReporter doesn't implement IDisposable
         }
         catch (Exception ex)
         {
@@ -353,8 +364,10 @@ public class ProgressReporter : IProgressReporter, IDisposable
     private class ProgressContext
     {
         public string CurrentStep { get; set; } = string.Empty;
+        public int CurrentStepNumber { get; set; }
         public int TotalSteps { get; set; }
         public string CurrentItem { get; set; } = string.Empty;
+        public int CurrentItemIndex { get; set; }
         public int TotalItems { get; set; }
         public string? AdditionalInfo { get; set; }
         public DateTime Timestamp { get; set; }
