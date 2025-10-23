@@ -23,5 +23,20 @@ public enum PatternType
     /// <summary>
     /// Wildcard pattern matching
     /// </summary>
-    Wildcard
+    Wildcard,
+
+    /// <summary>
+    /// Contains string matching
+    /// </summary>
+    Contains,
+
+    /// <summary>
+    /// Starts with string matching
+    /// </summary>
+    StartsWith,
+
+    /// <summary>
+    /// Ends with string matching
+    /// </summary>
+    EndsWith
 }

@@ -33,5 +33,10 @@ public enum FileAnalysisStatus
     /// <summary>
     /// File skipped for other reasons
     /// </summary>
-    Skipped
+    Skipped,
+
+    /// <summary>
+    /// Analysis is pending for this file
+    /// </summary>
+    Pending
 }
