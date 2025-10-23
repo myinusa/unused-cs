@@ -409,21 +409,21 @@ public class AnalyzeOptions
             new Argument<string?>("solution", "Solution file to analyze (default: current directory)")
             {
                 Arity = ArgumentArity.ZeroOrOne
-            }.AcceptLegalFilePaths(),
+            },
 
             new Option<string?>(
                 new[] { "--config", "-c" },
                 "Path to configuration file with ignore rules")
             {
                 Arity = ArgumentArity.ZeroOrOne
-            }.AcceptLegalFilePaths(),
+            },
 
             new Option<string?>(
                 new[] { "--output", "-o" },
                 "Output file path for analysis results")
             {
                 Arity = ArgumentArity.ZeroOrOne
-            }.AcceptLegalFilePaths(),
+            },
 
             new Option<OutputFormat>(
                 new[] { "--format", "-f" },
@@ -478,7 +478,7 @@ public class AnalyzeOptions
                 "Directory for caching analysis results")
             {
                 Arity = ArgumentArity.ZeroOrOne
-            }.AcceptLegalFilePaths(),
+            },
 
             new Option<bool>(
                 new[] { "--cache" },
@@ -525,7 +525,7 @@ public class AnalyzeOptions
                 "Path to log file for detailed analysis logs")
             {
                 Arity = ArgumentArity.ZeroOrOne
-            }.AcceptLegalFilePaths(),
+            },
 
             new Option<int>(
                 new[] { "--fail-threshold" },
@@ -558,13 +558,13 @@ public class AnalyzeOptions
                 "Do not show progress during analysis")
         };
 
-        // Add examples from quickstart.md
-        rootCommand.AddExample("analyze");
-        rootCommand.AddExample("analyze MySolution.sln");
-        rootCommand.AddExample("analyze MySolution.sln --output report.json --format json");
-        rootCommand.AddExample("analyze MySolution.sln --verbose --exclude-tests");
-        rootCommand.AddExample("analyze MySolution.sln --config custom-unusedignore");
-        rootCommand.AddExample("analyze MySolution.sln --confidence-threshold high --fail-on-excess");
+        // TODO: Add examples when AddExample extension method is available
+        // rootCommand.AddExample("analyze");
+        // rootCommand.AddExample("analyze MySolution.sln");
+        // rootCommand.AddExample("analyze MySolution.sln --output report.json --format json");
+        // rootCommand.AddExample("analyze MySolution.sln --verbose --exclude-tests");
+        // rootCommand.AddExample("analyze MySolution.sln --config custom-unusedignore");
+        // rootCommand.AddExample("analyze MySolution.sln --confidence-threshold high --fail-on-excess");
 
         return rootCommand;
     }

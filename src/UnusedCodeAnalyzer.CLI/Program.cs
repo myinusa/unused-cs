@@ -5,6 +5,7 @@ using Serilog;
 using System.CommandLine;
 using UnusedCodeAnalyzer.CLI.Commands;
 using UnusedCodeAnalyzer.CLI.DependencyInjection;
+using UnusedCodeAnalyzer.CLI.Extensions;
 using UnusedCodeAnalyzer.Core.Interfaces;
 using UnusedCodeAnalyzer.Core.Services.Analysis;
 using UnusedCodeAnalyzer.Core.Services.Caching;
@@ -65,12 +66,12 @@ internal class Program
             rootCommand.AddGlobalOption(versionOption);
 
             // Set up version option handler
-            rootCommand.SetHandler(context =>
+            rootCommand.SetHandler(async context =>
             {
                 if (context.ParseResult.GetValueForOption(versionOption))
                 {
                     var version = typeof(Program).Assembly.GetName().Version?.ToString() ?? "Unknown";
-                    context.Console.Out.WriteLine($"unused-cs version {version}");
+                    await context.Console.Out.WriteLineAsync($"unused-cs version {version}");
                     context.ExitCode = 0;
                 }
             });
@@ -79,7 +80,7 @@ internal class Program
             logger.LogDebug("Ready to analyze .NET solutions for unused code and files");
 
             // Execute the command
-            return await rootCommand.InvokeAsync(args, host.Services);
+            return await rootCommand.InvokeAsync(args);
         }
         catch (Exception ex)
         {

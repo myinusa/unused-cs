@@ -3,6 +3,8 @@ using System.CommandLine.Invocation;
 using System.CommandLine.Parsing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using UnusedCodeAnalyzer.CLI.Adapters;
+using UnusedCodeAnalyzer.CLI.Extensions;
 using UnusedCodeAnalyzer.Core.Interfaces;
 using UnusedCodeAnalyzer.Core.Models.Analysis;
 using UnusedCodeAnalyzer.Core.Models.Configuration;
@@ -202,8 +204,8 @@ public class AnalyzeCommand : Command
         // Create and configure console reporter
         var consoleReporter = ServiceProvider.GetRequiredService<IConsoleReporter>();
         consoleReporter.Verbosity = GetConsoleVerbosity(verbose, quiet);
-        consoleReporter.OutputWriter = console.Out;
-        consoleReporter.ErrorWriter = console.Error;
+        consoleReporter.OutputWriter = new StandardStreamWriterToTextWriterAdapter(console.Out);
+        consoleReporter.ErrorWriter = new StandardStreamWriterToTextWriterAdapter(console.Error);
 
         try
         {
