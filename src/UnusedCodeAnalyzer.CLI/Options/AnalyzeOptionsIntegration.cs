@@ -22,7 +22,7 @@ public static class AnalyzeOptionsIntegration
     {
         var command = AnalyzeOptions.CreateAnalyzeCommand();
 
-        command.SetHandler(async (context) =>
+        command.SetHandler(async context =>
         {
             var cancellationToken = context.GetCancellationToken();
             var console = context.Console;
@@ -56,7 +56,13 @@ public static class AnalyzeOptionsIntegration
                 }
 
                 // Execute analysis using the parsed options
-                await ExecuteAnalysisAsync(options, serviceProvider, console, cancellationToken);
+                var exitCode = await ExecuteAnalysisAsync(
+                    options,
+                    serviceProvider,
+                    console,
+                    cancellationToken);
+
+                context.ExitCode = exitCode;
             }
             catch (Exception ex)
             {
@@ -78,12 +84,13 @@ public static class AnalyzeOptionsIntegration
     /// <param name="serviceProvider">The service provider.</param>
     /// <param name="console">The console for output.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
-    private static async Task ExecuteAnalysisAsync(
+    private static async Task<int> ExecuteAnalysisAsync(
         AnalyzeOptions options,
         IServiceProvider serviceProvider,
         IConsole console,
         CancellationToken cancellationToken = default)
     {
+        var exitCode = 0;
         var logger = serviceProvider.GetRequiredService<ILogger<AnalyzeOptionsIntegration>>();
 
         // Resolve solution path (same logic as original)
@@ -94,7 +101,7 @@ public static class AnalyzeOptionsIntegration
             if (string.IsNullOrEmpty(solutionPath))
             {
                 await console.Error.WriteLineAsync("Error: No solution file found. Please specify a solution path or run from a directory containing a .sln file.");
-                return;
+                return 1;
             }
         }
 
@@ -103,7 +110,7 @@ public static class AnalyzeOptionsIntegration
         if (!File.Exists(solutionPath))
         {
             await console.Error.WriteLineAsync($"Error: Solution file not found: {solutionPath}");
-            return;
+            return 1;
         }
 
         logger.LogInformation("Starting analysis of solution: {SolutionPath}", solutionPath);
@@ -123,7 +130,7 @@ public static class AnalyzeOptionsIntegration
             {
                 await console.Error.WriteLineAsync($"  - {error}");
             }
-            return;
+            return 1;
         }
 
         // Create and configure console reporter
@@ -190,17 +197,11 @@ public static class AnalyzeOptionsIntegration
                     await consoleReporter.ReportErrorAsync(
                         $"Analysis failed: Found {totalUnused} unused items, which exceeds the threshold of {options.FailThreshold}",
                         cancellationToken);
-                    console.ExitCode = 1;
-                    return;
+                    return 1;
                 }
             }
 
             // Set exit code based on findings
-            if (analysis.Statistics.UnusedSymbols > 0 || analysis.Statistics.UnusedFiles > 0)
-            {
-                console.ExitCode = 0; // Success even with unused code found
-            }
-
             logger.LogInformation(
                 "Analysis completed. Found {UnusedFiles} unused files and {UnusedSymbols} unused symbols in {Duration}",
                 analysis.Statistics.UnusedFiles,
@@ -210,13 +211,15 @@ public static class AnalyzeOptionsIntegration
         catch (OperationCanceledException)
         {
             await consoleReporter.ReportWarningAsync("Analysis was cancelled by user", cancellationToken);
-            console.ExitCode = 130; // Standard exit code for SIGINT
+            exitCode = 130;
         }
         catch (Exception ex)
         {
             await consoleReporter.ReportErrorAsync("Analysis failed", ex, cancellationToken);
-            console.ExitCode = 1;
+            exitCode = 1;
         }
+
+        return exitCode;
     }
 
     /// <summary>

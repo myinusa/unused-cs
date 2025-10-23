@@ -54,8 +54,20 @@ public static class AnalyzeOptionsDemo
         Console.WriteLine();
 
         Console.WriteLine("Usage examples:");
-        foreach (var example in command.Examples.Take(5))
-        Console.WriteLine($"  unused-cs {example}");
+        var sampleExamples = new[]
+        {
+            "analyze MySolution.sln",
+            "analyze MySolution.sln --format json --output report.json",
+            "analyze MySolution.sln --exclude-tests --confidence-threshold high",
+            "analyze MySolution.sln --parallel 8 --cache-dir .unused-cache",
+            "analyze MySolution.sln --verbose --log-file analysis.log"
+        };
+
+        foreach (var example in sampleExamples)
+        {
+            Console.WriteLine($"  unused-cs {example}");
+        }
+
         Console.WriteLine();
     }
 
