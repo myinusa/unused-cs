@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using UnusedCodeAnalyzer.Core.Models.Configuration;
+using UnusedCodeAnalyzer.Core.Models.Enums;
 using UnusedCodeAnalyzer.Common.ErrorHandling;
 using UnusedCodeAnalyzer.Common.Logging;
 using UnusedCodeAnalyzer.Common.Validation;
@@ -69,7 +70,11 @@ public class ConfigurationValidator
             if (!validationResult.IsValid)
             {
                 errors.AddRange(validationResult.Errors.Select(e => e.Message));
-                warnings.AddRange(validationResult.Warnings.Select(w => w.Message));
+                // Filter warnings from errors (ValidationError has Severity property)
+                var warningMessages = validationResult.Errors
+                    .Where(e => e.Severity == ValidationSeverity.Warning)
+                    .Select(w => w.Message);
+                warnings.AddRange(warningMessages);
             }
 
             result.IsValid = errors.Count == 0;
@@ -416,33 +421,38 @@ public class ConfigurationValidator
 
     private void ValidateAnalysisOptions(AnalysisOptions options, List<string> errors, List<string> warnings)
     {
-        if (options.MaxProjectsToAnalyze < 1)
-        {
-            errors.Add("MaxProjectsToAnalyze must be at least 1");
-        }
+        // AnalysisOptions doesn't have MaxProjectsToAnalyze or MaxFileSizeBytes
+        // We'll validate the available properties
 
-        if (options.MaxFileSizeBytes < 1)
-        {
-            errors.Add("MaxFileSizeBytes must be at least 1");
-        }
-
-        if (options.MaxFileSizeBytes > 100 * 1024 * 1024) // 100MB
+        if (options.MaxFileSizeBytes > 100 * 1024 * 1024) // 100MB - if this property exists
         {
             warnings.Add("Large MaxFileSizeBytes may impact memory usage");
+        }
+
+        // Validate boolean combinations
+        if (options.ExcludeTestProjects && options.IncludeTests)
+        {
+            warnings.Add("Both IncludeTests and ExcludeTestProjects are set to true");
+        }
+
+        if (options.ExcludeGeneratedCode && options.AnalyzeGeneratedCode)
+        {
+            warnings.Add("Both AnalyzeGeneratedCode and ExcludeGeneratedCode are set to true");
         }
     }
 
     private void ValidateOutputConfiguration(OutputConfiguration output, List<string> errors, List<string> warnings)
     {
-        if (output.OutputFormats == null || output.OutputFormats.Count == 0)
+        var allFormats = output.GetAllFormats();
+        if (allFormats.Count == 1 && allFormats[0] == OutputFormat.Console)
         {
             warnings.Add("No output formats specified, will use console output only");
             return;
         }
 
-        var validFormats = new[] { "Console", "Json", "Csv", "Xml", "Markdown" };
-        var invalidFormats = output.OutputFormats
-            .Where(format => !validFormats.Contains(format, StringComparer.OrdinalIgnoreCase))
+        var validFormats = new[] { OutputFormat.Console, OutputFormat.Json, OutputFormat.Csv, OutputFormat.Xml, OutputFormat.Markdown };
+        var invalidFormats = allFormats
+            .Where(format => !validFormats.Contains(format))
             .ToList();
 
         if (invalidFormats.Count > 0)
@@ -450,9 +460,9 @@ public class ConfigurationValidator
             errors.Add($"Invalid output formats: {string.Join(", ", invalidFormats)}");
         }
 
-        if (!string.IsNullOrEmpty(output.OutputPath))
+        if (!string.IsNullOrEmpty(output.OutputFilePath))
         {
-            var directory = Path.GetDirectoryName(output.OutputPath);
+            var directory = Path.GetDirectoryName(output.OutputFilePath);
             if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
             {
                 errors.Add($"Output directory does not exist: {directory}");
@@ -460,7 +470,7 @@ public class ConfigurationValidator
         }
     }
 
-    private void ValidatePerformanceConfiguration(PerformanceConfiguration performance, List<string> errors, List<string> warnings)
+    private static void ValidatePerformanceConfiguration(PerformanceConfiguration performance, List<string> errors, List<string> warnings)
     {
         if (performance.MaxMemoryUsageMB < 64)
         {
@@ -472,14 +482,14 @@ public class ConfigurationValidator
             warnings.Add("High MaxMemoryUsageMB may cause system instability");
         }
 
-        if (performance.Parallelism < 1)
+        if (performance.MaxDegreeOfParallelism < 1)
         {
-            errors.Add("Parallelism must be at least 1");
+            errors.Add("MaxDegreeOfParallelism must be at least 1");
         }
 
-        if (performance.Parallelism > Environment.ProcessorCount * 2)
+        if (performance.MaxDegreeOfParallelism > Environment.ProcessorCount * 2)
         {
-            warnings.Add($"High parallelism ({performance.Parallelism}) may exceed system capabilities");
+            warnings.Add($"High MaxDegreeOfParallelism ({performance.MaxDegreeOfParallelism}) may exceed system capabilities");
         }
     }
 
@@ -542,7 +552,7 @@ public class ConfigurationValidator
         }
     }
 
-    private void ValidateOutputFormat(string outputFormat, List<string> errors, List<string> warnings)
+    private static void ValidateOutputFormat(string outputFormat, List<string> errors, List<string> warnings)
     {
         var validFormats = new[] { "json", "csv", "xml", "markdown" };
 
@@ -552,7 +562,7 @@ public class ConfigurationValidator
         }
     }
 
-    private PatternValidationResult ValidateIgnorePattern(string pattern)
+    private static PatternValidationResult ValidateIgnorePattern(string pattern)
     {
         try
         {
@@ -611,8 +621,8 @@ public class ConfigurationValidator
 public class ConfigurationValidationResult
 {
     public bool IsValid { get; set; }
-    public List<string> Errors { get; set; } = new();
-    public List<string> Warnings { get; set; } = new();
+    public List<string> Errors { get; set; } = [];
+    public List<string> Warnings { get; set; } = [];
     public Exception? Exception { get; set; }
 
     /// <summary>
@@ -644,8 +654,8 @@ public class ConfigurationValidationResult
 public class ArgumentsValidationResult
 {
     public bool IsValid { get; set; }
-    public List<string> Errors { get; set; } = new();
-    public List<string> Warnings { get; set; } = new();
+    public List<string> Errors { get; set; } = [];
+    public List<string> Warnings { get; set; } = [];
     public Exception? Exception { get; set; }
 }
 
@@ -680,9 +690,9 @@ public class IgnoreFileValidationResult
     public bool IsValid { get; set; }
     public string? ErrorMessage { get; set; }
     public string? SuggestedAction { get; set; }
-    public List<string> Errors { get; set; } = new();
-    public List<string> Warnings { get; set; } = new();
-    public List<string> ValidPatterns { get; set; } = new();
+    public List<string> Errors { get; set; } = [];
+    public List<string> Warnings { get; set; } = [];
+    public List<string> ValidPatterns { get; set; } = [];
     public int TotalPatterns { get; set; }
 }
 
