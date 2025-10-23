@@ -199,9 +199,9 @@ public class ConsoleReporter : IConsoleReporter
             await WriteLineAsync("Unused Symbols:", cancellationToken);
             await WriteLineAsync(new string('=', 50), cancellationToken);
 
-            var groupedSymbols = outputConfiguration.GroupByProject
+                      IEnumerable<IGrouping<string, UnusedSymbol>> groupedSymbols = outputConfiguration.GroupByProject
                 ? symbols.GroupBy(s => Path.GetFileName(Path.GetDirectoryName(s.FilePath)))
-                : new[] { symbols };
+                : new[] { symbols.GroupBy(s => "All Projects").First() };
 
             foreach (var group in groupedSymbols)
             {
@@ -550,16 +550,24 @@ public class ConsoleReporter : IConsoleReporter
 
     private static List<UnusedSymbol> SortSymbols(IEnumerable<UnusedSymbol> symbols, OutputConfiguration config)
     {
-        var sorted = config.SortByConfidence
+        IOrderedEnumerable<UnusedSymbol> sorted = config.SortByConfidence
             ? symbols.OrderByDescending(s => s.Confidence)
-            : symbols.AsEnumerable();
+            : symbols.OrderBy(s => s.SymbolName);
 
         if (config.SortBySymbolKind)
         {
             sorted = sorted.ThenBy(s => s.Kind);
         }
+        else if (!config.SortByConfidence)
+        {
+            // Already sorted by SymbolName above
+        }
+        else
+        {
+            sorted = sorted.ThenBy(s => s.SymbolName);
+        }
 
-        return sorted.ThenBy(s => s.SymbolName).ToList();
+        return sorted.ToList();
     }
 
     private string GenerateProgressBar(int percentage)
