@@ -5,6 +5,9 @@ using Serilog;
 using System.CommandLine;
 using UnusedCodeAnalyzer.CLI.Commands;
 using UnusedCodeAnalyzer.CLI.DependencyInjection;
+using UnusedCodeAnalyzer.Core.Interfaces;
+using UnusedCodeAnalyzer.Core.Services.Analysis;
+using UnusedCodeAnalyzer.Core.Services.Caching;
 
 namespace UnusedCodeAnalyzer.CLI;
 
@@ -32,11 +35,7 @@ internal class Program
                 // Configure all Unused Code Analyzer services using our extension method
                 services.AddUnusedCodeAnalyzer(context.Configuration);
 
-                // Note: The implementation classes referenced in ServiceCollectionExtensions
-                // (SolutionAnalyzer, ProjectAnalyzer, SymbolAnalyzer, etc.) will be implemented
-                // in later tasks. For now, the DI container is ready to receive these implementations.
-
-                // Existing services that are already implemented
+                // Register additional singletons that already have implementations in the core library.
                 services.AddSingleton<ISemanticAnalyzer, SemanticAnalyzer>();
                 services.AddSingleton<ISymbolDiscoveryService, SymbolDiscoveryService>();
                 services.AddSingleton<IReferenceCache, ReferenceCache>();

@@ -1,5 +1,6 @@
 using System.CommandLine;
 using System.CommandLine.Invocation;
+using System.CommandLine.Parsing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using UnusedCodeAnalyzer.Core.Interfaces;
@@ -97,17 +98,18 @@ public class AnalyzeCommand : Command
         AddOption(parallelOption);
 
         // Set the command handler
-        this.SetHandler(async (context) =>
+        this.SetHandler(async context =>
         {
             var cancellationToken = context.GetCancellationToken();
             var console = context.Console;
 
             try
             {
-                await ExecuteAnalyzeCommandAsync(
+                var exitCode = await ExecuteAnalyzeCommandAsync(
                     context.ParseResult,
                     console,
                     cancellationToken);
+                context.ExitCode = exitCode;
             }
             catch (Exception ex)
             {
@@ -132,11 +134,12 @@ public class AnalyzeCommand : Command
     /// <param name="console">The console for output.</param>
     /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
     /// <returns>A task that represents the command execution.</returns>
-    private async Task ExecuteAnalyzeCommandAsync(
+    private async Task<int> ExecuteAnalyzeCommandAsync(
         ParseResult parseResult,
         IConsole console,
         CancellationToken cancellationToken = default)
     {
+        var exitCode = 0;
         var logger = ServiceProvider.GetRequiredService<ILogger<AnalyzeCommand>>();
 
         // Extract arguments and options
@@ -155,7 +158,7 @@ public class AnalyzeCommand : Command
         if (verbose && quiet)
         {
             await console.Error.WriteLineAsync("Error: Cannot specify both --verbose and --quiet options");
-            return;
+            return 1;
         }
 
         // Resolve solution path
@@ -165,7 +168,7 @@ public class AnalyzeCommand : Command
             if (string.IsNullOrEmpty(solutionPath))
             {
                 await console.Error.WriteLineAsync("Error: No solution file found. Please specify a solution path or run from a directory containing a .sln file.");
-                return;
+                return 1;
             }
         }
 
@@ -174,7 +177,7 @@ public class AnalyzeCommand : Command
         if (!File.Exists(solutionPath))
         {
             await console.Error.WriteLineAsync($"Error: Solution file not found: {solutionPath}");
-            return;
+            return 1;
         }
 
         logger.LogInformation("Starting analysis of solution: {SolutionPath}", solutionPath);
@@ -193,7 +196,7 @@ public class AnalyzeCommand : Command
             {
                 await console.Error.WriteLineAsync($"  - {error}");
             }
-            return;
+            return 1;
         }
 
         // Create and configure console reporter
@@ -236,12 +239,6 @@ public class AnalyzeCommand : Command
                 configuration.Output,
                 cancellationToken);
 
-            // Set exit code based on findings
-            if (analysis.Statistics.UnusedSymbols > 0 || analysis.Statistics.UnusedFiles > 0)
-            {
-                console.ExitCode = 0; // Success even with unused code found
-            }
-
             logger.LogInformation(
                 "Analysis completed. Found {UnusedFiles} unused files and {UnusedSymbols} unused symbols in {Duration}",
                 analysis.Statistics.UnusedFiles,
@@ -251,13 +248,15 @@ public class AnalyzeCommand : Command
         catch (OperationCanceledException)
         {
             await consoleReporter.ReportWarningAsync("Analysis was cancelled by user", cancellationToken);
-            console.ExitCode = 130; // Standard exit code for SIGINT
+            exitCode = 130; // Standard exit code for SIGINT
         }
         catch (Exception ex)
         {
             await consoleReporter.ReportErrorAsync("Analysis failed", ex, cancellationToken);
-            console.ExitCode = 1;
+            exitCode = 1;
         }
+
+        return exitCode;
     }
 
     /// <summary>
