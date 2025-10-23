@@ -41,6 +41,11 @@ public class ProjectStatistics
     public TimeSpan AnalysisTime { get; set; }
 
     /// <summary>
+    /// Gets or sets the number of excluded symbols in the project.
+    /// </summary>
+    public int ExcludedSymbols { get; set; }
+
+    /// <summary>
     /// Validates the project statistics.
     /// </summary>
     /// <returns>A list of validation errors, empty if valid.</returns>

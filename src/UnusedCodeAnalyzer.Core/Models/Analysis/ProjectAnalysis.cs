@@ -41,6 +41,11 @@ public class ProjectAnalysis
     public ProjectStatistics Statistics { get; set; } = new();
 
     /// <summary>
+    /// Gets or sets the list of analysis warnings.
+    /// </summary>
+    public List<string> Warnings { get; set; } = new();
+
+    /// <summary>
     /// Gets or sets the list of project references.
     /// </summary>
     public List<string> ProjectReferences { get; set; } = new();
