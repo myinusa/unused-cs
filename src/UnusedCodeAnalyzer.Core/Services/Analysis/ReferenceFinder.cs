@@ -632,7 +632,7 @@ public class ReferenceFinder : IReferenceFinder
     /// <summary>
     /// Creates a reference location from a Roslyn location.
     /// </summary>
-    private async Task<ReferenceLocation?> CreateReferenceLocationAsync(
+    private async Task<CustomReferenceLocation?> CreateReferenceLocationAsync(
         Location location,
         ISymbol symbol,
         Solution solution,
@@ -667,11 +667,11 @@ public class ReferenceFinder : IReferenceFinder
                 LineNumber = lineSpan.StartLinePosition.Line + 1,
                 ColumnNumber = lineSpan.StartLinePosition.Character + 1,
                 Text = syntaxNode.ToString(),
-                ProjectName = document.Project.Name,
+                ProjectName = ExtractProjectNameFromPath(lineSpan.Path),
                 Context = GetContext(syntaxNode, root),
                 IsDefinition = symbol.Equals(symbolInfo?.Symbol),
                 IsGeneratedCode = IsGeneratedCode(filePath),
-                IsTestCode = IsTestCode(document.Project.Name),
+                IsTestCode = IsTestCode(lineSpan.Path),
                 ReferenceType = DetermineReferenceType(syntaxNode, semanticModel)
             };
 
@@ -845,7 +845,7 @@ public class ReferenceFinder : IReferenceFinder
     /// <summary>
     /// Determines the category of a reference.
     /// </summary>
-    private static ReferenceCategory DetermineReferenceCategory(ReferenceLocation reference, ReferenceFinderOptions options)
+    private static ReferenceCategory DetermineReferenceCategory(CustomReferenceLocation reference, ReferenceFinderOptions options)
     {
         if (reference.IsGeneratedCode)
         {
@@ -1041,7 +1041,7 @@ public class ReferenceFinder : IReferenceFinder
             var namedTypeSymbol = interfaceSymbol as INamedTypeSymbol;
             if (namedTypeSymbol != null)
             {
-                var implementations = await SymbolFinder.FindImplementationsAsync(namedTypeSymbol, solution, cancellationToken);
+                var implementations = await SymbolFinder.FindImplementationsAsync(namedTypeSymbol, solution);
                 implementers.AddRange(implementations.OfType<INamedTypeSymbol>());
             }
         }
@@ -1084,16 +1084,16 @@ public class ReferenceFinder : IReferenceFinder
             var stringReferences = root.DescendantNodes()
                 .OfType<LiteralExpressionSyntax>()
                 .Where(node => node.Token.ValueText == symbol.Name)
-                .Select(node => CreateStringReferenceLocation(node, document, semanticModel));
+                .Select(node => CreateStringReferenceLocation(node, syntaxTree, semanticModel));
 
-            references.AddRange(stringReferences.WhereNotNull());
+            references.AddRange(stringReferences.Where(loc => loc != null));
 
             // Look for reflection-based references
             var reflectionReferences = root.DescendantNodes()
                 .Where(node => IsReflectionReference(node, symbol.Name))
-                .Select(node => CreateReflectionReferenceLocation(node, document, semanticModel));
+                .Select(node => CreateReflectionReferenceLocation(node, syntaxTree, semanticModel));
 
-            references.AddRange(reflectionReferences.WhereNotNull());
+            references.AddRange(reflectionReferences.Where(loc => loc != null));
         }
         catch (Exception ex)
         {
@@ -1125,9 +1125,9 @@ public class ReferenceFinder : IReferenceFinder
                 }
 
                 var root = await syntaxTree.GetRootAsync(cancellationToken);
-                var document = compilation.GetDocument(syntaxTree);
+                var semanticModel = compilation.GetSemanticModel(syntaxTree);
 
-                if (document != null)
+                if (semanticModel != null)
                 {
                     var reflectionNodes = root.DescendantNodes()
                         .Where(node => IsReflectionReference(node, symbol.Name));
@@ -1175,9 +1175,9 @@ public class ReferenceFinder : IReferenceFinder
     /// <summary>
     /// Creates a string-based reference location.
     /// </summary>
-    private static ReferenceLocation? CreateStringReferenceLocation(
+    private static CustomReferenceLocation? CreateStringReferenceLocation(
         LiteralExpressionSyntax node,
-        Document document,
+        SyntaxTree syntaxTree,
         SemanticModel semanticModel)
     {
         try
@@ -1191,11 +1191,11 @@ public class ReferenceFinder : IReferenceFinder
                 LineNumber = lineSpan.StartLinePosition.Line + 1,
                 ColumnNumber = lineSpan.StartLinePosition.Character + 1,
                 Text = node.ToString(),
-                ProjectName = document.Project.Name,
-                Context = GetContext(node, await syntaxTree.GetRootAsync()),
+                ProjectName = ExtractProjectNameFromPath(lineSpan.Path),
+                Context = GetContext(node, syntaxTree.GetRoot()),
                 ReferenceType = ReferenceType.Reflection,
                 IsGeneratedCode = IsGeneratedCode(lineSpan.Path),
-                IsTestCode = IsTestCode(document.Project.Name)
+                IsTestCode = IsTestCode(lineSpan.Path)
             };
         }
         catch
@@ -1207,9 +1207,9 @@ public class ReferenceFinder : IReferenceFinder
     /// <summary>
     /// Creates a reflection-based reference location.
     /// </summary>
-    private static ReferenceLocation? CreateReflectionReferenceLocation(
+    private static CustomReferenceLocation? CreateReflectionReferenceLocation(
         SyntaxNode node,
-        Document document,
+        SyntaxTree syntaxTree,
         SemanticModel semanticModel)
     {
         try
@@ -1223,11 +1223,11 @@ public class ReferenceFinder : IReferenceFinder
                 LineNumber = lineSpan.StartLinePosition.Line + 1,
                 ColumnNumber = lineSpan.StartLinePosition.Character + 1,
                 Text = node.ToString(),
-                ProjectName = document.Project.Name,
-                Context = GetContext(node, await syntaxTree.GetRootAsync()),
+                ProjectName = ExtractProjectNameFromPath(lineSpan.Path),
+                Context = GetContext(node, syntaxTree.GetRoot()),
                 ReferenceType = ReferenceType.Reflection,
                 IsGeneratedCode = IsGeneratedCode(lineSpan.Path),
-                IsTestCode = IsTestCode(document.Project.Name)
+                IsTestCode = IsTestCode(lineSpan.Path)
             };
         }
         catch
@@ -1249,7 +1249,10 @@ public class ReferenceFinder : IReferenceFinder
         try
         {
             // Handle partial classes
-            if (symbol.ContainingType?.IsPartialClass() == true)
+            if (symbol.ContainingType is INamedTypeSymbol namedType &&
+                namedType.DeclaringSyntaxReferences.Any(s =>
+                    s.GetSyntax().IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.ClassDeclaration) &&
+                    ((ClassDeclarationSyntax)s.GetSyntax()).Modifiers.Any(m => m.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.PartialKeyword))))
             {
                 var partialReferences = await FindPartialClassReferencesAsync(
                     symbol, project, options, cancellationToken);
@@ -1295,9 +1298,18 @@ public class ReferenceFinder : IReferenceFinder
             var containingType = symbol.ContainingType;
             if (containingType == null) return references;
 
-            var partialDocuments = project.Documents
+            var candidateDocuments = project.Documents
                 .Where(doc => doc.FilePath?.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) == true)
-                .Where(doc => IsPartialClassDocument(doc, containingType.Name, cancellationToken));
+                .ToList();
+
+            var partialDocuments = new List<Document>();
+            foreach (var doc in candidateDocuments)
+            {
+                if (await IsPartialClassDocument(doc, containingType.Name, cancellationToken))
+                {
+                    partialDocuments.Add(doc);
+                }
+            }
 
             foreach (var document in partialDocuments)
             {
@@ -2124,6 +2136,37 @@ public static class ReferenceFinderExtensions
         }
 
         return statistics;
+    }
+
+    /// <summary>
+    /// Extracts project name from file path.
+    /// </summary>
+    private static string ExtractProjectNameFromPath(string filePath)
+    {
+        if (string.IsNullOrEmpty(filePath))
+            return "Unknown";
+
+        var parts = filePath.Split('/', '\\');
+        for (int i = parts.Length - 1; i >= 0; i--)
+        {
+            if (parts[i].EndsWith(".csproj", StringComparison.OrdinalIgnoreCase))
+            {
+                return Path.GetFileNameWithoutExtension(parts[i]);
+            }
+        }
+
+        // Try to find the closest directory that might be a project
+        var directories = filePath.Split('/', '\\');
+        for (int i = directories.Length - 2; i >= 0; i--)
+        {
+            if (directories[i] is "src" or "Source" or "SourceCode")
+            {
+                if (i + 1 < directories.Length)
+                    return directories[i + 1];
+            }
+        }
+
+        return Path.GetFileName(Path.GetDirectoryName(filePath)) ?? "Unknown";
     }
 }
 
