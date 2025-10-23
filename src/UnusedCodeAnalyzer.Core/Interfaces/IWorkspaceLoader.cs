@@ -1,4 +1,6 @@
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.MSBuild;
+using UnusedCodeAnalyzer.Core.Services.Analysis;
 
 namespace UnusedCodeAnalyzer.Core.Interfaces;
 

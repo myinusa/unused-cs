@@ -27,6 +27,7 @@ public class AnalysisConfiguration
     /// </summary>
     public PerformanceConfiguration Performance { get; set; } = new();
 
+    
     /// <summary>
     /// Validates the analysis configuration according to data model rules.
     /// </summary>
@@ -76,6 +77,7 @@ public class AnalysisConfiguration
             errors.AddRange(performanceErrors.Select(e => $"Performance.{e}"));
         }
 
+        
         // Options must not conflict with each other
         if (Options != null)
         {
