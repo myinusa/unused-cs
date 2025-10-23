@@ -1,9 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using UnusedCodeAnalyzer.Common.Validation;
-using UnusedCodeAnalyzer.Core.Models.Analysis;
 using System.Linq;
+using UnusedCodeAnalyzer.Common.Validation;
 using UnusedCodeAnalyzer.Core.Models.Enums;
 using UnusedCodeAnalyzer.Core.Models.Analysis;
 

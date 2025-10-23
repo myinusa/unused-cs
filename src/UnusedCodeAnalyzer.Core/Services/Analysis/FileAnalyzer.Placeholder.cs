@@ -48,14 +48,14 @@ public sealed class FileAnalyzer : IFileAnalyzer
         Document document,
         AnalysisConfiguration configuration)
     {
-        return (false, ExclusionReason.None);
+        return (false, ExclusionReason.NotExcluded);
     }
 
     public Task<FileCategory> CategorizeFileAsync(
         Document document,
         CancellationToken cancellationToken = default)
     {
-        return Task.FromResult(FileCategory.Source);
+        return Task.FromResult(FileCategory.Code);
     }
 
     public Task<FileStatistics> GetFileStatisticsAsync(

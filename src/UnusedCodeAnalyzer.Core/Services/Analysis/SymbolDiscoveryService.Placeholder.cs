@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Microsoft.CodeAnalysis;
 using UnusedCodeAnalyzer.Core.Interfaces;
+using UnusedCodeAnalyzer.Core.Models.Analysis;
 
 namespace UnusedCodeAnalyzer.Core.Services.Analysis;
 
