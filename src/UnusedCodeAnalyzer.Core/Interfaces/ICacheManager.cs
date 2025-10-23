@@ -139,4 +139,34 @@ public class CacheStatistics
     /// Gets or sets the average entry size in bytes.
     /// </summary>
     public double AverageEntrySize => TotalEntries > 0 ? (double)MemoryUsageBytes / TotalEntries : 0;
+
+    /// <summary>
+    /// Gets or sets the number of reference cache entries.
+    /// </summary>
+    public int ReferenceCacheEntries { get; set; }
+
+    /// <summary>
+    /// Gets or sets the number of symbol cache entries.
+    /// </summary>
+    public int SymbolCacheEntries { get; set; }
+
+    /// <summary>
+    /// Gets or sets the maximum cache size.
+    /// </summary>
+    public int MaxCacheSize { get; set; }
+
+    /// <summary>
+    /// Gets or sets the cache expiration time.
+    /// </summary>
+    public TimeSpan CacheExpiration { get; set; }
+
+    /// <summary>
+    /// Gets or sets the total hit count.
+    /// </summary>
+    public long HitCount { get; set; }
+
+    /// <summary>
+    /// Gets or sets the total miss count.
+    /// </summary>
+    public long MissCount { get; set; }
 }

@@ -45,6 +45,7 @@ namespace UnusedCodeAnalyzer.Common.Validation
     /// </summary>
     public enum ValidationSeverity
     {
+        Info,
         Warning,
         Error,
         Critical
