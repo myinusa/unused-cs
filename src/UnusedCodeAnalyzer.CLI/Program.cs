@@ -2,7 +2,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Serilog;
-using UnusedCodeAnalyzer.Core.Services.Analysis;
+using System.CommandLine;
+using UnusedCodeAnalyzer.CLI.Commands;
+using UnusedCodeAnalyzer.CLI.DependencyInjection;
 
 namespace UnusedCodeAnalyzer.CLI;
 
@@ -27,9 +29,14 @@ internal class Program
             .UseSerilog()
             .ConfigureServices((context, services) =>
             {
-                // TODO: Configure services when implementing remaining functionality
-                // For now, just set up basic DI container
-                services.AddSingleton<WorkspaceLoader>();
+                // Configure all Unused Code Analyzer services using our extension method
+                services.AddUnusedCodeAnalyzer(context.Configuration);
+
+                // Note: The implementation classes referenced in ServiceCollectionExtensions
+                // (SolutionAnalyzer, ProjectAnalyzer, SymbolAnalyzer, etc.) will be implemented
+                // in later tasks. For now, the DI container is ready to receive these implementations.
+
+                // Existing services that are already implemented
                 services.AddSingleton<ISemanticAnalyzer, SemanticAnalyzer>();
                 services.AddSingleton<ISymbolDiscoveryService, SymbolDiscoveryService>();
                 services.AddSingleton<IReferenceCache, ReferenceCache>();
@@ -42,13 +49,38 @@ internal class Program
         try
         {
             var logger = host.Services.GetRequiredService<ILogger<Program>>();
-            logger.LogInformation("Unused Code Analyzer CLI starting up...");
+            logger.LogDebug("Unused Code Analyzer CLI starting up...");
 
-            // TODO: Implement actual CLI logic when we have all services
-            logger.LogInformation("Configuration and services loaded successfully");
-            logger.LogInformation("Ready to analyze .NET solutions for unused code and files");
+            // Create root command
+            var rootCommand = new RootCommand("A .NET CLI tool to analyze solutions and identify unused code and files")
+            {
+                // Add analyze command
+                new AnalyzeCommand(host.Services)
+            };
 
-            return 0; // Success
+            // Add global options
+            var versionOption = new Option<bool>(
+                aliases: new[] { "--version", "-V" },
+                description: "Show version information");
+
+            rootCommand.AddGlobalOption(versionOption);
+
+            // Set up version option handler
+            rootCommand.SetHandler(context =>
+            {
+                if (context.ParseResult.GetValueForOption(versionOption))
+                {
+                    var version = typeof(Program).Assembly.GetName().Version?.ToString() ?? "Unknown";
+                    context.Console.Out.WriteLine($"unused-cs version {version}");
+                    context.ExitCode = 0;
+                }
+            });
+
+            logger.LogDebug("Configuration and services loaded successfully");
+            logger.LogDebug("Ready to analyze .NET solutions for unused code and files");
+
+            // Execute the command
+            return await rootCommand.InvokeAsync(args, host.Services);
         }
         catch (Exception ex)
         {
