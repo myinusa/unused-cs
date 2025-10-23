@@ -315,16 +315,10 @@ public class SolutionAnalyzer : ISolutionAnalyzer
             {
                 ProjectPath = project.FilePath,
                 ProjectName = project.Name,
-                TargetFramework = project.TargetFramework ?? "Unknown",
-                Warnings = new List<AnalysisWarning>
+                TargetFramework = "net8.0", // TODO: Get actual target framework
+                Warnings = new List<string>
                 {
-                    new()
-                    {
-                        Code = "ERROR001",
-                        Message = $"Project analysis failed: {ex.Message}",
-                        Severity = WarningSeverity.Error,
-                        ProjectName = project.Name
-                    }
+                    $"Project analysis failed: {ex.Message}"
                 }
             };
         }
