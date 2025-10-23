@@ -7,40 +7,40 @@ namespace UnusedCodeAnalyzer.Common.Validation.Models
 
     public class SolutionAnalysis
     {
-        public string SolutionPath { get; set; }
-        public string SolutionName { get; set; }
+        public string SolutionPath { get; set; } = string.Empty;
+        public string SolutionName { get; set; } = string.Empty;
         public DateTime AnalysisTime { get; set; }
         public TimeSpan AnalysisDuration { get; set; }
-        public AnalysisConfiguration Configuration { get; set; }
-        public List<ProjectAnalysis> Projects { get; set; }
-        public AnalysisStatistics Statistics { get; set; }
-        public List<AnalysisWarning> Warnings { get; set; }
+        public AnalysisConfiguration Configuration { get; set; } = null!;
+        public List<ProjectAnalysis> Projects { get; set; } = new();
+        public AnalysisStatistics Statistics { get; set; } = null!;
+        public List<AnalysisWarning> Warnings { get; set; } = new();
     }
 
     public class ProjectAnalysis
     {
-        public string ProjectPath { get; set; }
-        public string ProjectName { get; set; }
-        public string TargetFramework { get; set; }
-        public List<SourceFileAnalysis> SourceFiles { get; set; }
-        public List<UnusedSymbol> UnusedSymbols { get; set; }
-        public List<UnusedFile> UnusedFiles { get; set; }
-        public ProjectStatistics Statistics { get; set; }
-        public List<string> ProjectReferences { get; set; }
-        public List<string> PackageReferences { get; set; }
+        public string ProjectPath { get; set; } = string.Empty;
+        public string ProjectName { get; set; } = string.Empty;
+        public string TargetFramework { get; set; } = string.Empty;
+        public List<SourceFileAnalysis> SourceFiles { get; set; } = new();
+        public List<UnusedSymbol> UnusedSymbols { get; set; } = new();
+        public List<UnusedFile> UnusedFiles { get; set; } = new();
+        public ProjectStatistics Statistics { get; set; } = null!;
+        public List<string> ProjectReferences { get; set; } = new();
+        public List<string> PackageReferences { get; set; } = new();
     }
 
     public class UnusedSymbol
     {
-        public string SymbolName { get; set; }
-        public string FullyQualifiedName { get; set; }
+        public string SymbolName { get; set; } = string.Empty;
+        public string FullyQualifiedName { get; set; } = string.Empty;
         public SymbolKind Kind { get; set; }
         public Accessibility Accessibility { get; set; }
-        public string ContainingType { get; set; }
-        public string FilePath { get; set; }
+        public string ContainingType { get; set; } = string.Empty;
+        public string FilePath { get; set; } = string.Empty;
         public int LineNumber { get; set; }
         public int ColumnNumber { get; set; }
-        public List<string> Attributes { get; set; }
+        public List<string> Attributes { get; set; } = new();
         public SymbolReason Reason { get; set; }
         public ConfidenceLevel Confidence { get; set; }
     }
