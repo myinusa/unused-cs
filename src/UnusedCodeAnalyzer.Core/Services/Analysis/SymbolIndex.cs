@@ -18,8 +18,8 @@ public class SymbolIndex
     /// </summary>
     public SymbolIndex()
     {
-        _symbolsByKind = new Dictionary<SymbolKind, List<ISymbol>>();
-        _symbolsByAccessibility = new Dictionary<Accessibility, List<ISymbol>>();
+        _symbolsByKind = new Dictionary<CoreModels.SymbolKind, List<ISymbol>>();
+        _symbolsByAccessibility = new Dictionary<CoreModels.Accessibility, List<ISymbol>>();
         _symbolsByName = new Dictionary<string, ISymbol>();
         _symbolsByContainingType = new Dictionary<ISymbol, List<ISymbol>>();
 
@@ -110,7 +110,7 @@ public class SymbolIndex
     /// </summary>
     /// <param name="accessibility">The accessibility to filter by.</param>
     /// <returns>A read-only collection of symbols with the specified accessibility.</returns>
-    public IReadOnlyList<ISymbol> GetSymbolsByAccessibility(Accessibility accessibility)
+    public IReadOnlyList<ISymbol> GetSymbolsByAccessibility(CoreModels.Accessibility accessibility)
     {
         return _symbolsByAccessibility.TryGetValue(accessibility, out var symbols)
             ? symbols.AsReadOnly()
@@ -146,8 +146,8 @@ public class SymbolIndex
     /// <param name="accessibilities">The accessibilities to include.</param>
     /// <returns>A collection of symbols matching all specified criteria.</returns>
     public IEnumerable<ISymbol> GetSymbolsByCriteria(
-        IEnumerable<SymbolKind> kinds,
-        IEnumerable<Accessibility> accessibilities)
+        IEnumerable<CoreModels.SymbolKind> kinds,
+        IEnumerable<CoreModels.Accessibility> accessibilities)
     {
         var kindSet = kinds.ToHashSet();
         var accessibilitySet = accessibilities.ToHashSet();
@@ -212,16 +212,16 @@ public class SymbolIndex
     /// </summary>
     /// <param name="symbol">The symbol to get the kind for.</param>
     /// <returns>The symbol kind.</returns>
-    private static SymbolKind GetSymbolKind(ISymbol symbol)
+    private static CoreModels.SymbolKind GetSymbolKind(ISymbol symbol)
     {
         return symbol.Kind switch
         {
-            SymbolKind.NamedType => GetNamedTypeKind(symbol),
-            SymbolKind.Method => symbol.IsConstructor() ? SymbolKind.Constructor : SymbolKind.Method,
-            SymbolKind.Property => SymbolKind.Property,
-            SymbolKind.Field => SymbolKind.Field,
-            SymbolKind.Event => SymbolKind.Event,
-            _ => SymbolKind.Method
+            Microsoft.CodeAnalysis.SymbolKind.NamedType => GetNamedTypeKind(symbol),
+            Microsoft.CodeAnalysis.SymbolKind.Method => IsConstructor(symbol) ? CoreModels.SymbolKind.Constructor : CoreModels.SymbolKind.Method,
+            Microsoft.CodeAnalysis.SymbolKind.Property => CoreModels.SymbolKind.Property,
+            Microsoft.CodeAnalysis.SymbolKind.Field => CoreModels.SymbolKind.Field,
+            Microsoft.CodeAnalysis.SymbolKind.Event => CoreModels.SymbolKind.Event,
+            _ => CoreModels.SymbolKind.Method
         };
     }
 
@@ -230,22 +230,30 @@ public class SymbolIndex
     /// </summary>
     /// <param name="symbol">The named type symbol.</param>
     /// <returns>The symbol kind.</returns>
-    private static SymbolKind GetNamedTypeKind(ISymbol symbol)
+    private static CoreModels.SymbolKind GetNamedTypeKind(ISymbol symbol)
     {
         if (symbol is INamedTypeSymbol namedType)
         {
             return namedType.TypeKind switch
             {
-                TypeKind.Class => SymbolKind.Class,
-                TypeKind.Interface => SymbolKind.Interface,
-                TypeKind.Struct => SymbolKind.Struct,
-                TypeKind.Enum => SymbolKind.Enum,
-                TypeKind.Delegate => SymbolKind.Delegate,
-                _ => SymbolKind.Class
+                TypeKind.Class => CoreModels.SymbolKind.Class,
+                TypeKind.Interface => CoreModels.SymbolKind.Interface,
+                TypeKind.Struct => CoreModels.SymbolKind.Struct,
+                TypeKind.Enum => CoreModels.SymbolKind.Enum,
+                TypeKind.Delegate => CoreModels.SymbolKind.Delegate,
+                _ => CoreModels.SymbolKind.Class
             };
         }
 
-        return SymbolKind.Class;
+        return CoreModels.SymbolKind.Class;
+    }
+
+    /// <summary>
+    /// Determines if a symbol is a constructor.
+    /// </summary>
+    private static bool IsConstructor(ISymbol symbol)
+    {
+        return symbol is IMethodSymbol method && method.MethodKind == MethodKind.Constructor;
     }
 }
 
@@ -262,12 +270,12 @@ public class SymbolIndexStatistics
     /// <summary>
     /// Gets or sets the count of symbols by kind.
     /// </summary>
-    public Dictionary<SymbolKind, int> SymbolsByKind { get; set; } = new();
+    public Dictionary<CoreModels.SymbolKind, int> SymbolsByKind { get; set; } = new();
 
     /// <summary>
     /// Gets or sets the count of symbols by accessibility.
     /// </summary>
-    public Dictionary<Accessibility, int> SymbolsByAccessibility { get; set; } = new();
+    public Dictionary<CoreModels.Accessibility, int> SymbolsByAccessibility { get; set; } = new();
 
     /// <summary>
     /// Gets or sets the number of named symbols.

@@ -66,7 +66,7 @@ public class WorkspaceLoader : IWorkspaceLoader, IDisposable
             _workspace = CreateWorkspace(properties);
 
             // Load solution
-            var solution = await _workspace.OpenSolutionAsync(solutionPath, cancellationToken);
+            var solution = await _workspace.OpenSolutionAsync(solutionPath, progress: null, cancellationToken: cancellationToken);
 
             _logger.LogInformation(
                 "Successfully loaded solution with {ProjectCount} projects",
@@ -123,7 +123,7 @@ public class WorkspaceLoader : IWorkspaceLoader, IDisposable
                     {
                         Name = project.ProjectName,
                         Path = absolutePath,
-                        Guid = project.ProjectGuid,
+                        Guid = Guid.TryParse(project.ProjectGuid, out var projectGuid) ? projectGuid : Guid.NewGuid(),
                         ProjectType = project.ProjectType
                     });
                 }
