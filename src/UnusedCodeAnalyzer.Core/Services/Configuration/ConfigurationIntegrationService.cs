@@ -99,7 +99,7 @@ public class ConfigurationIntegrationService
             }
 
             // Get effective ignore rules
-            var effectiveRules = _ignoreRuleEngine.GetEffectiveRules(configuration);
+            var effectiveRules = _ignoreRuleEngine.GetEffectiveRules(configuration.IgnoreRules);
             var ruleValidationWarnings = _ignoreRuleEngine.ValidateIgnoreRules(configuration.IgnoreRules).ToList();
 
             _logger.LogInformation("Successfully loaded and validated configuration with {RuleCount} effective rules",
@@ -406,7 +406,7 @@ public class ConfigurationIntegrationService
         }
 
         // Validate effective rules
-        var effectiveRules = _ignoreRuleEngine.GetEffectiveRules(configuration);
+        var effectiveRules = _ignoreRuleEngine.GetEffectiveRules(configuration.IgnoreRules);
         if (effectiveRules.ResolvedConflicts.Any())
         {
             result.PipelineValidations.Add(new PipelineValidation

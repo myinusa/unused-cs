@@ -355,11 +355,8 @@ public class ConfigurationLoader : IConfigurationLoader
             // Merge AnalysisOptions
             if (config.Options != null)
             {
-                if (config.Options.ExcludeTestProjects.HasValue)
-                    merged.Options.ExcludeTestProjects = config.Options.ExcludeTestProjects.Value;
-
-                if (config.Options.ExcludeGeneratedCode.HasValue)
-                    merged.Options.ExcludeGeneratedCode = config.Options.ExcludeGeneratedCode.Value;
+                merged.Options.ExcludeTestProjects = config.Options.ExcludeTestProjects;
+                merged.Options.ExcludeGeneratedCode = config.Options.ExcludeGeneratedCode;
 
                 if (config.Options.MinimumConfidenceLevel != ConfidenceLevel.Medium)
                     merged.Options.MinimumConfidenceLevel = config.Options.MinimumConfidenceLevel;
@@ -374,11 +371,8 @@ public class ConfigurationLoader : IConfigurationLoader
                 if (!string.IsNullOrWhiteSpace(config.Output.OutputFilePath))
                     merged.Output.OutputFilePath = config.Output.OutputFilePath;
 
-                if (config.Output.Verbose.HasValue)
-                    merged.Output.Verbose = config.Output.Verbose.Value;
-
-                if (config.Output.Quiet.HasValue)
-                    merged.Output.Quiet = config.Output.Quiet.Value;
+                merged.Output.Verbose = config.Output.Verbose;
+                merged.Output.Quiet = config.Output.Quiet;
             }
 
             // Merge PerformanceConfiguration
@@ -387,8 +381,7 @@ public class ConfigurationLoader : IConfigurationLoader
                 if (config.Performance.MaxDegreeOfParallelism > 0)
                     merged.Performance.MaxDegreeOfParallelism = config.Performance.MaxDegreeOfParallelism;
 
-                if (config.Performance.EnableParallelProcessing.HasValue)
-                    merged.Performance.EnableParallelProcessing = config.Performance.EnableParallelProcessing.Value;
+                merged.Performance.EnableParallelProcessing = config.Performance.EnableParallelProcessing;
 
                 if (config.Performance.CacheExpirationMinutes > 0)
                     merged.Performance.CacheExpirationMinutes = config.Performance.CacheExpirationMinutes;
