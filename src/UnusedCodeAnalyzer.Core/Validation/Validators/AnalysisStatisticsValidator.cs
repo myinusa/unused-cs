@@ -299,7 +299,7 @@ namespace UnusedCodeAnalyzer.Core.Validation.Validators
                 }
 
                 // Validate that project analysis times sum up correctly
-                var sumOfProjectTimes = instance.ProjectAnalysisTimes.Values.Sum();
+                var sumOfProjectTimes = TimeSpan.FromMilliseconds(instance.ProjectAnalysisTimes.Values.Sum(t => t.TotalMilliseconds));
                 var totalAnalysisTime = instance.TotalAnalysisTime;
 
                 if (Math.Abs((sumOfProjectTimes - totalAnalysisTime).TotalMilliseconds) > 100) // Allow 100ms tolerance
