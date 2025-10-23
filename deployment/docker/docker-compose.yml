@@ -1,0 +1,126 @@
+version: '3.8'
+
+services:
+  # Development service
+  unused-code-analyzer-dev:
+    build:
+      context: ../..
+      dockerfile: deployment/docker/Dockerfile
+      target: build
+    container_name: unused-code-analyzer-dev
+    working_dir: /src
+    volumes:
+      - ../..:/src:cached
+      - nuget-cache:/root/.nuget/packages
+    environment:
+      - DOTNET_CLI_TELEMETRY_OPTOUT=1
+      - DOTNET_NOLOGO=true
+    entrypoint: ["dotnet", "run", "--project", "src/UnusedCodeAnalyzer.CLI/UnusedCodeAnalyzer.CLI.csproj"]
+    command: ["--help"]
+    profiles:
+      - dev
+
+  # Production service
+  unused-code-analyzer:
+    build:
+      context: ../..
+      dockerfile: deployment/docker/Dockerfile
+      target: runtime
+    container_name: unused-code-analyzer
+    volumes:
+      - ./data:/data:rw
+      - ./cache:/cache:rw
+    environment:
+      - DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=true
+      - UNDODEFAULT_CONFIG_PATH=/data/.unusedignore
+      - UNDODEFAULT_OUTPUT_DIR=/data/reports
+      - UNDODEFAULT_CACHE_DIR=/cache
+    profiles:
+      - prod
+
+  # Development with interactive shell
+  unused-code-analyzer-shell:
+    build:
+      context: ../..
+      dockerfile: deployment/docker/Dockerfile
+      target: build
+    container_name: unused-code-analyzer-shell
+    working_dir: /src
+    volumes:
+      - ../..:/src:cached
+      - nuget-cache:/root/.nuget/packages
+    environment:
+      - DOTNET_CLI_TELEMETRY_OPTOUT=1
+      - DOTNET_NOLOGO=true
+    entrypoint: ["/bin/sh"]
+    command: ["-c", "echo 'Welcome to Unused Code Analyzer development shell!'; exec /bin/sh"]
+    profiles:
+      - shell
+
+  # Build service for CI/CD
+  unused-code-analyzer-build:
+    build:
+      context: ../..
+      dockerfile: deployment/docker/Dockerfile
+      target: build
+    container_name: unused-code-analyzer-build
+    volumes:
+      - ../..:/src:cached
+      - ./artifacts:/artifacts:rw
+      - nuget-cache:/root/.nuget/packages
+    environment:
+      - DOTNET_CLI_TELEMETRY_OPTOUT=1
+      - DOTNET_NOLOGO=true
+    entrypoint: ["/bin/sh"]
+    command: |
+      -c "
+        echo 'Building Unused Code Analyzer...' &&
+        cd /src &&
+        dotnet restore &&
+        dotnet build --configuration Release &&
+        dotnet test --configuration Release --no-build &&
+        dotnet publish src/UnusedCodeAnalyzer.CLI/UnusedCodeAnalyzer.CLI.csproj \
+          --configuration Release \
+          --runtime linux-x64 \
+          --self-contained true \
+          --output /artifacts/linux-x64 &&
+        echo 'Build completed successfully!'
+      "
+    profiles:
+      - build
+
+  # Example analysis service
+  unused-code-analyzer-example:
+    build:
+      context: ../..
+      dockerfile: deployment/docker/Dockerfile
+      target: runtime
+    container_name: unused-code-analyzer-example
+    volumes:
+      - ./sample-solution:/workspace:ro
+      - ./output:/output:rw
+    environment:
+      - DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=true
+    working_dir: /workspace
+    command: [
+      "./UnusedCodeAnalyzer.CLI",
+      "analyze",
+      "SampleSolution.sln",
+      "--output", "json,csv",
+      "--output-dir", "/output",
+      "--verbose"
+    ]
+    profiles:
+      - example
+
+volumes:
+  nuget-cache:
+    driver: local
+  data:
+    driver: local
+  cache:
+    driver: local
+
+networks:
+  default:
+    name: unused-code-analyzer-network

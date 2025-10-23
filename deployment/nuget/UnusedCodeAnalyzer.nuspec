@@ -1,0 +1,65 @@
+<?xml version="1.0"?>
+<package>
+  <metadata>
+    <id>UnusedCodeAnalyzer</id>
+    <version>1.0.0</version>
+    <title>Unused Code & File Reporter</title>
+    <authors>Unused Code Analyzer Team</authors>
+    <owners>Unused Code Analyzer Team</owners>
+    <description>A comprehensive .NET CLI tool that analyzes entire solutions to identify unused code and files with accuracy and safety in mind.</description>
+    <summary>Cross-platform .NET CLI tool for identifying unused code and files in solutions using advanced static analysis.</summary>
+    <releaseNotes>
+    - Initial release with comprehensive solution analysis
+    - Support for multiple output formats (JSON, CSV, XML, Markdown)
+    - Advanced caching system for improved performance
+    - User-friendly error handling and recovery mechanisms
+    - Configurable ignore patterns and exclusions
+    - Cross-platform support (Windows, macOS, Linux)
+    - Integration with CI/CD pipelines
+    </releaseNotes>
+    <copyright>Copyright 2025</copyright>
+    <license type="expression">MIT</license>
+    <projectUrl>https://github.com/your-repo/unused-cs</projectUrl>
+    <repository type="git" url="https://github.com/your-repo/unused-cs" />
+    <icon>icon.png</icon>
+    <readme>docs\README.md</readme>
+    <tags>dotnet;tool;static-analysis;unused-code;code-quality;refactoring;clean-code;dead-code;code-review</tags>
+    <packageTypes>
+      <packageType name="DotNetTool" />
+    </packageTypes>
+    <frameworkReferences>
+      <group targetFramework="net8.0" />
+    </frameworkReferences>
+    <dependencies>
+      <group targetFramework="net8.0">
+        <dependency id="Microsoft.CodeAnalysis" version="4.8.0" />
+        <dependency id="Microsoft.CodeAnalysis.CSharp" version="4.8.0" />
+        <dependency id="Microsoft.CodeAnalysis.Workspaces.MSBuild" version="4.8.0" />
+        <dependency id="Microsoft.Build" version="17.8.3" />
+        <dependency id="Microsoft.Build.Locator" version="1.7.8" />
+        <dependency id="Microsoft.Extensions.DependencyInjection.Abstractions" version="8.0.0" />
+        <dependency id="Microsoft.Extensions.Logging.Abstractions" version="8.0.0" />
+        <dependency id="Microsoft.Extensions.Configuration.Abstractions" version="8.0.0" />
+        <dependency id="Microsoft.Extensions.Caching.Memory" version="8.0.0" />
+        <dependency id="System.CommandLine" version="2.0.0-beta4.22272.1" />
+        <dependency id="System.Text.Json" version="8.0.4" />
+        <dependency id="CsvHelper" version="30.0.1" />
+      </group>
+    </dependencies>
+  </metadata>
+  <files>
+    <!-- Main executable and dependencies -->
+    <file src="src\UnusedCodeAnalyzer.CLI\bin\Release\net8.0\**" target="tools\net8.0\any\" />
+
+    <!-- Documentation -->
+    <file src="docs\README.md" target="" />
+    <file src="docs\LICENSE" target="" />
+    <file src="docs\CHANGELOG.md" target="" />
+
+    <!-- Icon -->
+    <file src="docs\icon.png" target="" />
+
+    <!-- Sample configuration files -->
+    <file src="docs\.unusedignore.example" target="content\" />
+  </files>
+</package>

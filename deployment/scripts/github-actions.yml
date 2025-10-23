@@ -1,0 +1,399 @@
+name: Build and Deploy Unused Code Analyzer
+
+on:
+  push:
+    branches: [ main, develop ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main ]
+  release:
+    types: [ published ]
+
+env:
+  DOTNET_VERSION: '8.0.x'
+  SOLUTION_FILE: 'UnusedCodeAnalyzer.sln'
+  TOOL_PROJECT: 'src/UnusedCodeAnalyzer.CLI/UnusedCodeAnalyzer.CLI.csproj'
+
+jobs:
+  # Build and test job
+  build-and-test:
+    name: Build and Test
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0  # Get full history for version info
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: ${{ env.DOTNET_VERSION }}
+
+    - name: Cache NuGet packages
+      uses: actions/cache@v4
+      with:
+        path: ~/.nuget/packages
+        key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj', '**/*.sln') }}
+        restore-keys: |
+          ${{ runner.os }}-nuget-
+
+    - name: Restore dependencies
+      run: dotnet restore ${{ env.SOLUTION_FILE }}
+
+    - name: Build solution
+      run: dotnet build ${{ env.SOLUTION_FILE }} --configuration Release --no-restore
+
+    - name: Run tests
+      run: dotnet test ${{ env.SOLUTION_FILE }} --configuration Release --no-build --logger "trx;LogFileName=test_results.trx" --logger "console;verbosity=normal" --collect:"XPlat Code Coverage"
+
+    - name: Upload test results
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: test-results
+        path: |
+          **/*.trx
+          **/coverage.cobertura.xml
+
+    - name: Upload coverage reports to Codecov
+      uses: codecov/codecov-action@v4
+      if: always()
+      with:
+        files: '**/coverage.cobertura.xml'
+        fail_ci_if_error: false
+
+  # Cross-platform build job
+  cross-platform-build:
+    name: Cross-Platform Build
+    runs-on: ${{ matrix.os }}
+    needs: build-and-test
+    if: github.event_name == 'push' || github.event_name == 'release'
+
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        runtime: [linux-x64, win-x64, osx-x64]
+        exclude:
+          - os: ubuntu-latest
+            runtime: win-x64
+          - os: ubuntu-latest
+            runtime: osx-x64
+          - os: windows-latest
+            runtime: linux-x64
+          - os: windows-latest
+            runtime: osx-x64
+          - os: macos-latest
+            runtime: linux-x64
+          - os: macos-latest
+            runtime: win-x64
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: ${{ env.DOTNET_VERSION }}
+
+    - name: Restore dependencies
+      run: dotnet restore ${{ env.SOLUTION_FILE }}
+
+    - name: Publish self-contained
+      run: |
+        dotnet publish ${{ env.TOOL_PROJECT }} \
+          --configuration Release \
+          --framework net8.0 \
+          --runtime ${{ matrix.runtime }} \
+          --self-contained true \
+          --output ./publish/${{ matrix.runtime }} \
+          --property:PublishSingleFile=true \
+          --property:IncludeNativeLibrariesForSelfExtract=true
+
+    - name: Create archive
+      shell: bash
+      run: |
+        cd ./publish
+        runtime_name=$(echo ${{ matrix.runtime }} | tr '-' '_')
+        archive_name="unused-code-analyzer-$runtime_name-${{ github.sha }}"
+
+        if [[ "${{ matrix.runtime }}" == win-* ]]; then
+          zip -r "$archive_name.zip" "$runtime_name/"
+          echo "ARCHIVE_FILE=$archive_name.zip" >> $GITHUB_ENV
+        else
+          tar -czf "$archive_name.tar.gz" "$runtime_name/"
+          echo "ARCHIVE_FILE=$archive_name.tar.gz" >> $GITHUB_ENV
+        fi
+
+    - name: Upload build artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: unused-code-analyzer-${{ matrix.runtime }}
+        path: ./publish/${{ env.ARCHIVE_FILE }}
+
+  # Create NuGet packages
+  create-packages:
+    name: Create Packages
+    runs-on: ubuntu-latest
+    needs: build-and-test
+    if: github.event_name == 'push' || github.event_name == 'release'
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: ${{ env.DOTNET_VERSION }}
+
+    - name: Get version from git tag
+      id: version
+      run: |
+        if [[ "${{ github.ref_type }}" == "tag" ]]; then
+          VERSION="${{ github.ref_name }}"
+        else
+          VERSION="0.0.0-${{ github.sha }}"
+        fi
+        echo "VERSION=$VERSION" >> $GITHUB_OUTPUT
+
+    - name: Restore dependencies
+      run: dotnet restore ${{ env.SOLUTION_FILE }}
+
+    - name: Create tool package
+      run: |
+        # Create tool-specific csproj
+        cat > UnusedCodeAnalyzer.Tool.csproj << 'EOF'
+        <Project Sdk="Microsoft.NET.Sdk">
+          <PropertyGroup>
+            <TargetFramework>net8.0</TargetFramework>
+            <OutputType>Exe</OutputType>
+            <PackAsTool>true</PackAsTool>
+            <ToolCommandName>unused-code</ToolCommandName>
+            <PackageId>UnusedCodeAnalyzer</PackageId>
+            <PackageVersion>${{ steps.version.outputs.VERSION }}</PackageVersion>
+            <Authors>Unused Code Analyzer Team</Authors>
+            <Description>A comprehensive .NET CLI tool that analyzes entire solutions to identify unused code and files with accuracy and safety in mind.</Description>
+            <PackageTags>dotnet;tool;static-analysis;unused-code;code-quality;refactoring</PackageTags>
+            <PackageProjectUrl>https://github.com/your-repo/unused-cs</PackageProjectUrl>
+            <RepositoryUrl>https://github.com/your-repo/unused-cs</RepositoryUrl>
+            <RepositoryType>git</RepositoryType>
+            <LicenseExpression>MIT</LicenseExpression>
+            <Copyright>Copyright $(date +%Y)</Copyright>
+            <PackageReadmeFile>docs/README.md</PackageReadmeFile>
+          </PropertyGroup>
+          <ItemGroup>
+            <ProjectReference Include="src/UnusedCodeAnalyzer.CLI/UnusedCodeAnalyzer.CLI.csproj" />
+          </ItemGroup>
+          <ItemGroup>
+            <None Include="docs/README.md" Pack="true" PackagePath="/" />
+          </ItemGroup>
+        </Project>
+        EOF
+
+        dotnet pack UnusedCodeAnalyzer.Tool.csproj --configuration Release --output ./packages
+
+    - name: Upload packages
+      uses: actions/upload-artifact@v4
+      with:
+        name: nuget-packages
+        path: ./packages/*.nupkg
+
+  # Publish to NuGet
+  publish-nuget:
+    name: Publish to NuGet
+    runs-on: ubuntu-latest
+    needs: create-packages
+    if: github.event_name == 'release'
+    environment: production
+
+    steps:
+    - name: Download packages
+      uses: actions/download-artifact@v4
+      with:
+        name: nuget-packages
+        path: ./packages
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: ${{ env.DOTNET_VERSION }}
+
+    - name: Publish to NuGet
+      run: dotnet nuget push ./packages/*.nupkg --api-key ${{ secrets.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate
+
+  # Create GitHub Release
+  create-release:
+    name: Create GitHub Release
+    runs-on: ubuntu-latest
+    needs: [cross-platform-build, create-packages]
+    if: github.event_name == 'release'
+
+    steps:
+    - name: Download all artifacts
+      uses: actions/download-artifact@v4
+      with:
+        path: ./artifacts
+
+    - name: Create release
+      uses: softprops/action-gh-release@v2
+      with:
+        files: |
+          artifacts/**/*.zip
+          artifacts/**/*.tar.gz
+          artifacts/**/*.nupkg
+        generate_release_notes: true
+        draft: false
+        prerelease: false
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # Build Docker image
+  build-docker:
+    name: Build Docker Image
+    runs-on: ubuntu-latest
+    needs: build-and-test
+    if: github.event_name == 'push' || github.event_name == 'release'
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v3
+
+    - name: Log in to Docker Hub
+      if: github.event_name == 'release'
+      uses: docker/login-action@v3
+      with:
+        username: ${{ secrets.DOCKER_USERNAME }}
+        password: ${{ secrets.DOCKER_PASSWORD }}
+
+    - name: Extract metadata
+      id: meta
+      uses: docker/metadata-action@v5
+      with:
+        images: unusedcodeanalyzer/unused-code-analyzer
+        tags: |
+          type=ref,event=branch
+          type=ref,event=pr
+          type=semver,pattern={{version}}
+          type=semver,pattern={{major}}.{{minor}}
+          type=semver,pattern={{major}}
+
+    - name: Build and push Docker image
+      uses: docker/build-push-action@v5
+      with:
+        context: .
+        platforms: linux/amd64,linux/arm64
+        push: ${{ github.event_name == 'release' }}
+        tags: ${{ steps.meta.outputs.tags }}
+        labels: ${{ steps.meta.outputs.labels }}
+        cache-from: type=gha
+        cache-to: type=gha,mode=max
+
+  # Security scan
+  security-scan:
+    name: Security Scan
+    runs-on: ubuntu-latest
+    needs: build-and-test
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Run Trivy vulnerability scanner
+      uses: aquasecurity/trivy-action@master
+      with:
+        scan-type: 'fs'
+        scan-ref: '.'
+        format: 'sarif'
+        output: 'trivy-results.sarif'
+
+    - name: Upload Trivy scan results
+      uses: github/codeql-action/upload-sarif@v3
+      if: always()
+      with:
+        sarif_file: 'trivy-results.sarif'
+
+  # Code Quality Check
+  code-quality:
+    name: Code Quality Check
+    runs-on: ubuntu-latest
+    needs: build-and-test
+    if: github.event_name == 'pull_request'
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: ${{ env.DOTNET_VERSION }}
+
+    - name: Install .NET tools
+      run: |
+        dotnet tool install --global dotnet-sonarscanner
+        dotnet tool install --global dotnet-coverage
+
+    - name: Begin SonarCloud scan
+      run: |
+        dotnet sonarscanner begin /k:"your-repo_unused-cs" /d:sonar.login="${{ secrets.SONAR_TOKEN }}" /d:sonar.host.url="https://sonarcloud.io"
+
+    - name: Build with coverage
+      run: |
+        dotnet build ${{ env.SOLUTION_FILE }} --configuration Release /p:CollectCoverage=true /p:CoverletOutputFormat=opencover
+
+    - name: End SonarCloud scan
+      run: |
+        dotnet sonarscanner end /d:sonar.login="${{ secrets.SONAR_TOKEN }}"
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # Notify Slack
+  notify-slack:
+    name: Notify Slack
+    runs-on: ubuntu-latest
+    needs: [build-and-test, cross-platform-build, create-packages]
+    if: always() && (github.event_name == 'push' || github.event_name == 'release')
+
+    steps:
+    - name: Notify Slack Success
+      if: needs.build-and-test.result == 'success' && needs.cross-platform-build.result == 'success' && needs.create-packages.result == 'success'
+      uses: 8398a7/action-slack@v3
+      with:
+        status: success
+        channel: '#releases'
+        text: |
+          🎉 Build successful for Unused Code Analyzer!
+
+          • Commit: ${{ github.sha }}
+          • Branch: ${{ github.ref_name }}
+          • Build: ${{ github.run_number }}
+
+          📦 Packages and binaries are ready for deployment.
+      env:
+        SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+
+    - name: Notify Slack Failure
+      if: needs.build-and-test.result == 'failure' || needs.cross-platform-build.result == 'failure' || needs.create-packages.result == 'failure'
+      uses: 8398a7/action-slack@v3
+      with:
+        status: failure
+        channel: '#ci-cd'
+        text: |
+          ❌ Build failed for Unused Code Analyzer!
+
+          • Commit: ${{ github.sha }}
+          • Branch: ${{ github.ref_name }}
+          • Build: ${{ github.run_number }}
+
+          Please check the GitHub Actions for details.
+      env:
+        SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
