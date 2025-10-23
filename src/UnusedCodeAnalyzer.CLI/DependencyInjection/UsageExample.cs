@@ -8,6 +8,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using UnusedCodeAnalyzer.CLI.DependencyInjection;
+using UnusedCodeAnalyzer.Core.Interfaces;
+using UnusedCodeAnalyzer.Core.Models.Configuration;
+using UnusedCodeAnalyzer.Core.Models.Enums;
 
 namespace UnusedCodeAnalyzer.CLI.DependencyInjection;
 
@@ -113,7 +116,7 @@ public static class UsageExample
             logger.LogInformation("Starting analysis workflow example");
 
             // Start performance monitoring
-            performanceMonitor.StartSession("Example Analysis");
+            using var operation = performanceMonitor.StartOperation("ExampleAnalysis");
 
             // Load configuration
             var configuration = await configurationLoader.LoadConfigurationAsync("path/to/solution.sln");
@@ -129,13 +132,14 @@ public static class UsageExample
                 OutputFormat.Console);
 
             // Write results to console
-            await consoleReporter.WriteSummaryAsync(analysis);
+            await consoleReporter.ReportToConsoleAsync(
+                analysis,
+                configuration.Output);
 
             // Record performance metrics
-            var metrics = performanceMonitor.GetSessionMetrics();
-            logger.LogInformation("Analysis completed in {Duration}", metrics.TotalDuration);
-
-            performanceMonitor.EndSession();
+            performanceMonitor.RecordMetric("AnalysisDurationMs", analysis.AnalysisDuration.TotalMilliseconds, "ms");
+            var summary = performanceMonitor.GetStatisticsSummary();
+            logger.LogInformation("Analysis completed in {Duration}", summary.TotalAnalysisTime);
         }
         catch (Exception ex)
         {

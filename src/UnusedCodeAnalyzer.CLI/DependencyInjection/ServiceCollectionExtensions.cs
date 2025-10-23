@@ -1,11 +1,11 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using UnusedCodeAnalyzer.Core.Interfaces;
 using UnusedCodeAnalyzer.Core.Models.Configuration;
 using UnusedCodeAnalyzer.Core.Services.Analysis;
 using UnusedCodeAnalyzer.Core.Services.Caching;
+using UnusedCodeAnalyzer.CLI.Services;
 
 namespace UnusedCodeAnalyzer.CLI.DependencyInjection;
 
@@ -43,12 +43,14 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IIgnoreRuleEngine, IgnoreRuleEngine>();
 
         // Output Services - Scoped per reporting operation
-        services.AddScoped<IReportGenerator, ReportGenerator>();
         services.AddScoped<IConsoleReporter, ConsoleReporter>();
+        // TODO: Implement report generation when available
+        // services.AddScoped<IReportGenerator, ReportGenerator>();
 
         // Performance Services - Singleton for consistent monitoring
-        services.AddSingleton<ICacheManager, CacheManager>();
-        services.AddSingleton<IPerformanceMonitor, PerformanceMonitor>();
+        // TODO: Implement these services
+        // services.AddSingleton<ICacheManager, CacheManager>();
+        // services.AddSingleton<IPerformanceMonitor, PerformanceMonitor>();
 
         // Add logging
         services.AddLogging(builder =>
@@ -84,12 +86,14 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IIgnoreRuleEngine, IgnoreRuleEngine>();
 
         // Output Services - Scoped per reporting operation
-        services.AddScoped<IReportGenerator, ReportGenerator>();
         services.AddScoped<IConsoleReporter, ConsoleReporter>();
+        // TODO: Implement report generation when available
+        // services.AddScoped<IReportGenerator, ReportGenerator>();
 
         // Performance Services - Singleton for consistent monitoring
-        services.AddSingleton<ICacheManager, CacheManager>();
-        services.AddSingleton<IPerformanceMonitor, PerformanceMonitor>();
+        // TODO: Implement these services
+        // services.AddSingleton<ICacheManager, CacheManager>();
+        // services.AddSingleton<IPerformanceMonitor, PerformanceMonitor>();
 
         return services;
     }
