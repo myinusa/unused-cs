@@ -7,6 +7,14 @@
     <Nullable>enable</Nullable>
     <NuGetAuditMode>direct</NuGetAuditMode>
     <NuGetAudit>false</NuGetAudit>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>unused-cs</ToolCommandName>
+    <PackageId>UnusedCodeAnalyzer</PackageId>
+    <PackageVersion>1.0.0</PackageVersion>
+    <PackageDescription>A comprehensive .NET CLI tool to analyze solutions and identify unused code and files</PackageDescription>
+    <Authors>Unused Code Analyzer Team</Authors>
+    <PackageTags>dotnet;tool;analyzer;unused-code;static-analysis</PackageTags>
+    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
   </PropertyGroup>
 
   <ItemGroup>
