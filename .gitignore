@@ -309,3 +309,5 @@ FodyWeavers.xsd
 
 # Local packages for testing
 local-packages/
+
+*.csv
