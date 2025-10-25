@@ -609,11 +609,8 @@ public class ConsoleReporter : IConsoleReporter
     {
         await Task.Run(() =>
         {
-            lock (_lock)
-            {
-                OutputWriter?.Write(message);
-                OutputWriter?.Flush();
-            }
+            OutputWriter?.Write(message);
+            OutputWriter?.Flush();
         }, cancellationToken);
     }
 

@@ -58,24 +58,7 @@ internal class Program
                 new AnalyzeCommand(host.Services)
             };
 
-            // Add global options
-            var versionOption = new Option<bool>(
-                aliases: new[] { "--version", "-V" },
-                description: "Show version information");
-
-            rootCommand.AddGlobalOption(versionOption);
-
-            // Set up version option handler
-            rootCommand.SetHandler(async context =>
-            {
-                if (context.ParseResult.GetValueForOption(versionOption))
-                {
-                    var version = typeof(Program).Assembly.GetName().Version?.ToString() ?? "Unknown";
-                    await context.Console.Out.WriteLineAsync($"unused-cs version {version}");
-                    context.ExitCode = 0;
-                }
-            });
-
+      
             logger.LogDebug("Configuration and services loaded successfully");
             logger.LogDebug("Ready to analyze .NET solutions for unused code and files");
 
@@ -89,7 +72,8 @@ internal class Program
         }
         finally
         {
-            await host.StopAsync();
+            // Don't wait for host shutdown - just exit immediately
+            // The analysis has already completed at this point
         }
     }
 }

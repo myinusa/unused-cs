@@ -1,11 +1,13 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using UnusedCodeAnalyzer.Common.Logging;
 using UnusedCodeAnalyzer.Core.Interfaces;
 using UnusedCodeAnalyzer.Core.Models.Configuration;
 using UnusedCodeAnalyzer.Core.Services.Analysis;
 using UnusedCodeAnalyzer.Core.Services.Caching;
 using UnusedCodeAnalyzer.Core.Services.Configuration;
+using UnusedCodeAnalyzer.Core.Services.Reporting;
 using UnusedCodeAnalyzer.CLI.Services;
 
 namespace UnusedCodeAnalyzer.CLI.DependencyInjection;
@@ -39,19 +41,29 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ISymbolAnalyzer, SymbolAnalyzer>();
         services.AddScoped<IFileAnalyzer, FileAnalyzer>();
 
+        // Semantic Analysis Services
+        services.AddScoped<ISemanticAnalyzer, SemanticAnalyzer>();
+        services.AddScoped<ISymbolDiscoveryService, SymbolDiscoveryService>();
+        services.AddScoped<IDynamicAccessDetector, DynamicAccessDetector>();
+
         // Configuration Services - Singleton for caching
         services.AddSingleton<IConfigurationLoader, ConfigurationLoader>();
         services.AddSingleton<IIgnoreRuleEngine, IgnoreRuleEngine>();
 
         // Output Services - Scoped per reporting operation
         services.AddScoped<IConsoleReporter, ConsoleReporter>();
-        // TODO: Implement report generation when available
-        // services.AddScoped<IReportGenerator, ReportGenerator>();
+        // Report generation services
+        services.AddScoped<IReportGenerator, JsonReportGenerator>();
+        services.AddScoped<JsonReportGenerator>();
+        services.AddScoped<CsvReportGenerator>();
+        services.AddScoped<XmlReportGenerator>();
+        services.AddScoped<MarkdownReportGenerator>();
 
         // Performance Services - Singleton for consistent monitoring
-        // TODO: Implement these services
-        // services.AddSingleton<ICacheManager, CacheManager>();
-        // services.AddSingleton<IPerformanceMonitor, PerformanceMonitor>();
+        services.AddSingleton<ICacheManager, CacheManager>();
+
+        // Simple mock implementation of IPerformanceMonitor
+        services.AddSingleton<IPerformanceMonitor, MockPerformanceMonitor>();
 
         // Add logging
         services.AddLogging(builder =>
@@ -82,19 +94,29 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ISymbolAnalyzer, SymbolAnalyzer>();
         services.AddScoped<IFileAnalyzer, FileAnalyzer>();
 
+        // Semantic Analysis Services
+        services.AddScoped<ISemanticAnalyzer, SemanticAnalyzer>();
+        services.AddScoped<ISymbolDiscoveryService, SymbolDiscoveryService>();
+        services.AddScoped<IDynamicAccessDetector, DynamicAccessDetector>();
+
         // Configuration Services - Singleton for caching
         services.AddSingleton<IConfigurationLoader, ConfigurationLoader>();
         services.AddSingleton<IIgnoreRuleEngine, IgnoreRuleEngine>();
 
         // Output Services - Scoped per reporting operation
         services.AddScoped<IConsoleReporter, ConsoleReporter>();
-        // TODO: Implement report generation when available
-        // services.AddScoped<IReportGenerator, ReportGenerator>();
+        // Report generation services
+        services.AddScoped<IReportGenerator, JsonReportGenerator>();
+        services.AddScoped<JsonReportGenerator>();
+        services.AddScoped<CsvReportGenerator>();
+        services.AddScoped<XmlReportGenerator>();
+        services.AddScoped<MarkdownReportGenerator>();
 
         // Performance Services - Singleton for consistent monitoring
-        // TODO: Implement these services
-        // services.AddSingleton<ICacheManager, CacheManager>();
-        // services.AddSingleton<IPerformanceMonitor, PerformanceMonitor>();
+        services.AddSingleton<ICacheManager, CacheManager>();
+
+        // Simple mock implementation of IPerformanceMonitor
+        services.AddSingleton<IPerformanceMonitor, MockPerformanceMonitor>();
 
         return services;
     }
@@ -119,5 +141,83 @@ public static class ServiceCollectionExtensions
         services.Configure<PerformanceConfiguration>(configuration.GetSection("Performance"));
 
         return services;
+    }
+}
+
+/// <summary>
+/// Simple mock implementation of IPerformanceMonitor for basic functionality.
+/// </summary>
+public class MockPerformanceMonitor : IPerformanceMonitor
+{
+    public bool IsEnabled { get; set; } = true;
+    public TimeSpan MetricCollectionInterval { get; set; } = TimeSpan.FromSeconds(1);
+    public event EventHandler<PerformanceThresholdExceededEventArgs>? ThresholdExceeded;
+
+    public IDisposable StartOperation(string operationName, IDictionary<string, object>? metadata = null)
+    {
+        return new MockPerformanceOperation();
+    }
+
+    public void RecordMetric(string metricName, double value, string unit = "", IDictionary<string, object>? metadata = null)
+    {
+        // Mock implementation - does nothing
+    }
+
+    public void RecordCounter(string counterName, long increment = 1, IDictionary<string, object>? metadata = null)
+    {
+        // Mock implementation - does nothing
+    }
+
+    public void RecordMemoryUsage(string context)
+    {
+        // Mock implementation - does nothing
+    }
+
+    public IEnumerable<Core.Interfaces.PerformanceMetric> GetCurrentMetrics()
+    {
+        return Enumerable.Empty<Core.Interfaces.PerformanceMetric>();
+    }
+
+    public IEnumerable<Core.Interfaces.PerformanceMetric> GetMetricsForOperation(string operationName)
+    {
+        return Enumerable.Empty<Core.Interfaces.PerformanceMetric>();
+    }
+
+    public void ResetMetrics()
+    {
+        // Mock implementation - does nothing
+    }
+
+    public PerformanceStatisticsSummary GetStatisticsSummary()
+    {
+        return new PerformanceStatisticsSummary
+        {
+            TotalAnalysisTime = TimeSpan.Zero,
+            PeakMemoryUsage = 0,
+            AverageMemoryUsage = 0,
+            AverageCpuUsage = 0,
+            OperationsPerformed = 0,
+            SymbolsPerSecond = 0,
+            FilesPerSecond = 0,
+            CacheHitRatio = 0
+        };
+    }
+
+    public void StartAutomaticCollection()
+    {
+        // Mock implementation - does nothing
+    }
+
+    public void StopAutomaticCollection()
+    {
+        // Mock implementation - does nothing
+    }
+
+    private class MockPerformanceOperation : IDisposable
+    {
+        public void Dispose()
+        {
+            // Mock implementation - does nothing
+        }
     }
 }
