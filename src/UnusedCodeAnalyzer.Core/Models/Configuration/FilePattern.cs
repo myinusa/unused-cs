@@ -122,7 +122,8 @@ public class FilePattern : IPattern
         {
             if (!char.IsLetterOrDigit(c) && !char.IsWhiteSpace(c) &&
                 !Path.DirectorySeparatorChar.Equals(c) && !Path.AltDirectorySeparatorChar.Equals(c) &&
-                !globChars.Contains(c) && !validChars.Contains(c))
+                !globChars.Contains(c) && !validChars.Contains(c) &&
+                c != '.' && c != '_' && c != '-')
             {
                 return false;
             }
